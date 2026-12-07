@@ -1366,7 +1366,8 @@ function _buildBulkImportPanel(panel) {
   let parsedNew = [];
 
   previewBtn.onclick = () => {
-    const existingNames = new Set(roster.map(r => r.name.toLowerCase()));
+    const existingNames = new Set(_masterFlavorList().map(r => r.name.toLowerCase()));
+    const removedNames  = new Set(_orgFlavorRemovals.map(n => n.toLowerCase()));
     const lines = textarea.value.split('\n').map(l => l.trim()).filter(Boolean);
     const seen = new Set();
     parsedNew = [];
@@ -1378,9 +1379,12 @@ function _buildBulkImportPanel(panel) {
       const row = document.createElement('div');
       row.className = 'settings-card';
       row.style.cssText += 'font-size:12px;padding:6px 10px;';
-      if (existingNames.has(key) || seen.has(key)) {
+      if (removedNames.has(key)) {
         row.style.opacity = '0.55';
-        row.textContent = `${namePart} — already in roster, skipped`;
+        row.textContent = `${namePart} — removed earlier, skipped (restore it under Edit Master Flavor List → Removed Flavors)`;
+      } else if (existingNames.has(key) || seen.has(key)) {
+        row.style.opacity = '0.55';
+        row.textContent = `${namePart} — already on the master list, skipped`;
       } else {
         seen.add(key);
         const type = (typePart === 'WO' || typePart === 'TD') ? typePart : '';
@@ -1393,17 +1397,28 @@ function _buildBulkImportPanel(panel) {
     commitBtn.style.display = parsedNew.length ? '' : 'none';
   };
 
-  commitBtn.onclick = () => {
-    if (!parsedNew.length) return;
-    roster = [...roster, ...parsedNew];
-    saveAll();
-    showStatusMessage(`✓ Added ${parsedNew.length} flavor${parsedNew.length !== 1 ? 's' : ''} to roster`, 2500);
+  // Saved to the org-wide master list (organizations/{orgId}.customFlavors), the
+  // same place addNewToRoster() writes — not the current store — so every store
+  // can pick the new flavors.
+  commitBtn.onclick = async () => {
+    if (!parsedNew.length || !userHasRole(ROLES.CORPORATE_ADMIN)) return;
+    const count = parsedNew.length;
+    _orgCustomFlavors.push(...parsedNew);
+    roster = _buildRoster(_storeDoc);
     textarea.value = '';
     previewList.innerHTML = '';
     commitBtn.style.display = 'none';
     parsedNew = [];
     const rosterInfo = document.getElementById('settingsRosterInfo');
     if (rosterInfo) rosterInfo.textContent = `${roster.length} flavors in roster · ${activeFlavors.length} active today`;
+    if (!window._firebaseReady) { showStatusMessage('Offline — flavors saved locally only', 3000); return; }
+    try {
+      await window._setDoc(getOrgDocRef(), { customFlavors: _orgCustomFlavors }, { merge: true });
+      showStatusMessage(`✓ Added ${count} flavor${count !== 1 ? 's' : ''} to the master list`, 2500);
+    } catch (e) {
+      console.error('Bulk flavor import save error:', e);
+      showStatusMessage('⚠ Could not save flavors', 2500);
+    }
   };
 }
 
@@ -1433,15 +1448,74 @@ function _renderMasterFlavorPanel() {
   const listWrap = document.createElement('div');
   listWrap.style.cssText = 'max-height:360px;overflow-y:auto;display:grid;gap:6px;';
 
-  searchInput.oninput = () => _renderMasterFlavorList(listWrap, searchInput.value);
-  panel.append(searchInput, listWrap);
-  _renderMasterFlavorList(listWrap, '');
+  const removedWrap = document.createElement('div');
+  removedWrap.style.marginTop = '14px';
+
+  // Re-renders both lists in place (no full Settings re-render, so the panel
+  // the manager has open doesn't collapse) after a remove, undo or restore.
+  const refresh = () => {
+    _renderMasterFlavorList(listWrap, searchInput.value, refresh);
+    _renderRemovedFlavorList(removedWrap, refresh);
+    const rosterInfo = document.getElementById('settingsRosterInfo');
+    if (rosterInfo) rosterInfo.textContent = `${roster.length} flavors in roster · ${activeFlavors.length} active today`;
+  };
+
+  searchInput.oninput = () => _renderMasterFlavorList(listWrap, searchInput.value, refresh);
+  panel.append(searchInput, listWrap, removedWrap);
+  refresh();
 }
 
-function _renderMasterFlavorList(listWrap, query) {
+function _renderRemovedFlavorList(wrap, refresh) {
+  wrap.innerHTML = '';
+  const removed = getRemovedOrgFlavors().sort((a, b) => a.name.localeCompare(b.name));
+
+  const heading = document.createElement('div');
+  heading.style.cssText = 'font-size:13px;font-weight:700;margin-bottom:6px;';
+  heading.textContent = `Removed Flavors (${removed.length})`;
+  wrap.appendChild(heading);
+
+  if (!removed.length) {
+    const empty = document.createElement('div');
+    empty.className = 'settings-note';
+    empty.textContent = 'No flavors have been removed from the master list.';
+    wrap.appendChild(empty);
+    return;
+  }
+
+  const note = document.createElement('div');
+  note.className = 'settings-note';
+  note.style.marginBottom = '6px';
+  note.textContent = "Not available to any store. Restore puts a flavor back on the master list; each store's manager can then add it to their own list.";
+  wrap.appendChild(note);
+
+  const list = document.createElement('div');
+  list.style.cssText = 'max-height:240px;overflow-y:auto;display:grid;gap:6px;';
+  removed.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'settings-card';
+    row.style.cssText += 'display:flex;align-items:center;gap:8px;';
+
+    const nameEl = document.createElement('div');
+    nameEl.style.cssText = 'flex:1;min-width:140px;font-size:13px;font-weight:600;opacity:0.75;';
+    nameEl.textContent = item.name;
+    row.appendChild(nameEl);
+
+    const restoreBtn = document.createElement('button');
+    restoreBtn.className = 'btn';
+    restoreBtn.textContent = '↺ Restore';
+    restoreBtn.style.cssText = 'padding:6px 12px;font-size:13px;';
+    restoreBtn.onclick = () => restoreOrgFlavor(item.name, refresh);
+    row.appendChild(restoreBtn);
+
+    list.appendChild(row);
+  });
+  wrap.appendChild(list);
+}
+
+function _renderMasterFlavorList(listWrap, query, refresh) {
   listWrap.innerHTML = '';
   const q = (query || '').toLowerCase();
-  const items = [...roster].filter(r => r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  const items = _masterFlavorList().filter(r => r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
 
   if (!items.length) {
     const empty = document.createElement('div');
@@ -1488,11 +1562,8 @@ function _renderMasterFlavorList(listWrap, query) {
     removeBtn.title = "Remove from every store's roster";
     removeBtn.style.cssText = 'background:none;border:none;color:var(--text-dim);font-size:15px;cursor:pointer;padding:6px;';
     removeBtn.onclick = () => {
-      removeOrgFlavor(item.name, () => {
-        _renderMasterFlavorList(listWrap, query);
-        const rosterInfo = document.getElementById('settingsRosterInfo');
-        if (rosterInfo) rosterInfo.textContent = `${roster.length} flavors in roster · ${activeFlavors.length} active today`;
-      });
+      if (!confirm(`Remove "${item.name}" from the master flavor list?\n\nIt will no longer be available to ANY store, and will drop off any store's current flavor list. You can bring it back later under "Removed Flavors".`)) return;
+      removeOrgFlavor(item.name, refresh);
     };
     row.appendChild(removeBtn);
 

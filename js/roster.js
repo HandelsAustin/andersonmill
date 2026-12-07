@@ -616,6 +616,15 @@ async function addNewToRoster() {
   const name = document.getElementById('newFlavorName').value.trim();
   const type = document.getElementById('newFlavorType').value;
   if (!name) { document.getElementById('newFlavorName').focus(); return; }
+  const removedMatch = _orgFlavorRemovals.find(n => n.toLowerCase() === name.toLowerCase());
+  if (removedMatch) {
+    if (confirm(`"${removedMatch}" was removed from the master flavor list. Restore it for every store?`)) {
+      restoreOrgFlavor(removedMatch);
+      document.getElementById('newFlavorName').value = '';
+      renderPicker();
+    }
+    return;
+  }
   if (roster.find(r => r.name.toLowerCase() === name.toLowerCase())) {
     alert(`"${name}" is already in the roster.`); return;
   }
@@ -688,6 +697,28 @@ function removeOrgFlavor(name, onDone) {
     saveAll();
     if (onDone) onDone();
   });
+}
+
+// Flavors corporate has removed from the master list, with their code/type
+// (edits applied) so the "Removed Flavors" panel can show and restore them.
+function getRemovedOrgFlavors() {
+  const all = [...MASTER_ROSTER, ..._orgCustomFlavors];
+  return _orgFlavorRemovals.map(name => {
+    const base = all.find(f => f.name === name) || { name, category: '', type: '' };
+    return { ...base, ...(_orgFlavorEdits[name] || {}) };
+  });
+}
+
+// Corporate-only: put a removed flavor back on the master list, so every store
+// can pick it again. Stores don't have it on today's list automatically — each
+// store's manager adds it back to their own list if they want it.
+function restoreOrgFlavor(name, onDone) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN)) return;
+  _orgFlavorRemovals = _orgFlavorRemovals.filter(n => n !== name);
+  roster = _buildRoster(_storeDoc);
+  saveOrgFlavorOverrides();
+  if (onDone) onDone();
+  showStatusMessage(`✓ "${name}" restored — every store can pick it again`, 2500);
 }
 
 // ── VARIEGATES ──────────────────────────────────────────────────────────────

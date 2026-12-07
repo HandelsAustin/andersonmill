@@ -70,17 +70,78 @@ function _applyOrgFlavorOverrides(list) {
     });
 }
 
+// The company-wide master flavor list: built-in MASTER_ROSTER + corporate-added
+// flavors, minus corporate removals, with corporate code/type edits applied.
+// Only CORPORATE_ADMIN changes this; a store picks today's flavors from it.
+function _masterFlavorList() {
+  return _applyOrgFlavorOverrides([...MASTER_ROSTER, ..._orgCustomFlavors]);
+}
+
+// Legacy store-only flavors (a store doc's old `customAdded` field, from before
+// flavor management moved to corporate) that haven't been promoted onto the
+// master list yet. They stay visible to their own store only until a corporate
+// account's next login promotes them — see _promoteStoreOnlyFlavors(). Anything
+// already on the master list, or that corporate has removed, is dropped. (The
+// old saver wrote EVERY non-built-in flavor here, org-added ones included, so
+// this filter is what keeps a corporate removal from resurfacing via a store.)
+function _pendingStoreOnlyFlavors(data) {
+  const skip = new Set([...MASTER_ROSTER, ..._orgCustomFlavors].map(f => f.name.toLowerCase()));
+  _orgFlavorRemovals.forEach(n => skip.add(String(n).toLowerCase()));
+  return (data?.customAdded || []).filter(f => {
+    const key = String(f?.name || '').trim().toLowerCase();
+    if (!key || skip.has(key)) return false;
+    skip.add(key);
+    return true;
+  });
+}
+
+// A store's flavor choices = the master list (+ any not-yet-promoted legacy
+// store-only flavors). Stores can no longer hide master-list flavors on their
+// own: the old per-store `removedNames` field is ignored and no longer written.
+function _buildRoster(data) {
+  return [..._masterFlavorList(), ..._pendingStoreOnlyFlavors(data)];
+}
+
+// Corporate-only, runs after loadOrgStores() lists every store: moves any legacy
+// store-only flavors onto the org-wide master list, so corporate can see them
+// and decide to keep or remove them. Idempotent — once promoted, a flavor is in
+// customFlavors (or, if corporate later removes it, flavorRemovals) and is
+// skipped on every later run. Re-reads the org doc first so it never writes a
+// stale customFlavors list over one changed elsewhere.
+async function _promoteStoreOnlyFlavors(stores) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN) || !window._firebaseReady) return;
+  try {
+    const snap = await window._getDoc(getOrgDocRef());
+    if (!snap.exists()) return;
+    const meta = snap.data() || {};
+    const orgCustom = meta.customFlavors || [];
+    const removals  = meta.flavorRemovals || [];
+    const known = new Set([...MASTER_ROSTER, ...orgCustom].map(f => f.name.toLowerCase()));
+    removals.forEach(n => known.add(String(n).toLowerCase()));
+    const promoted = [];
+    (stores || []).forEach(store => (store.customAdded || []).forEach(f => {
+      const name = String(f?.name || '').trim();
+      const key = name.toLowerCase();
+      if (!key || known.has(key)) return;
+      known.add(key);
+      promoted.push({ name, category: f.category || '99999', type: f.type || '' });
+    }));
+    if (!promoted.length) return;
+    const merged = [...orgCustom, ...promoted];
+    await window._setDoc(getOrgDocRef(), { customFlavors: merged }, { merge: true });
+    _orgCustomFlavors  = merged;
+    _orgFlavorRemovals = removals;
+    _orgFlavorEdits    = meta.flavorEdits || {};
+    roster = _buildRoster(_storeDoc);
+    showStatusMessage(`✓ Moved ${promoted.length} store-only flavor${promoted.length !== 1 ? 's' : ''} onto the master list`, 3000);
+  } catch (e) {
+    console.error('Store-only flavor promotion error:', e);
+  }
+}
+
 function applyData(data) {
   _storeDoc = data || null;
-  const removed = data?.removedNames || [];
-  const custom  = data?.customAdded  || []; // legacy per-store custom flavors, kept for backward-compat
-  roster = [
-    ..._applyOrgFlavorOverrides([
-      ...MASTER_ROSTER.filter(m => !removed.includes(m.name)),
-      ..._orgCustomFlavors, // corporate-added, shared across every store — see loadOrgMetadata()
-    ]),
-    ...custom
-  ];
+  roster = _buildRoster(data);
   activeFlavors = (activeFlavors || []).map(f => {
     const r = roster.find(x => x.name === f.name);
     return r ? { ...f, category: r.category, type: r.type } : f;
@@ -128,9 +189,11 @@ function _applyRunData(runData) {
 // their own save, and without coalescing, an older-but-slower write can land
 // after a newer one and silently overwrite it.
 async function _saveAllOnce() {
-  const customAdded  = roster.filter(r => !MASTER_ROSTER.find(m => m.name === r.name));
-  const removedNames = MASTER_ROSTER.filter(m => !roster.find(r => r.name === m.name)).map(m => m.name);
-  const rosterPayload = { customAdded, removedNames, updatedAt: Date.now() };
+  // The roster itself is no longer saved per store — it's the org-wide master
+  // list (see _buildRoster()). The legacy `customAdded`/`removedNames` fields are
+  // left as-is on existing store docs: customAdded is the source
+  // _promoteStoreOnlyFlavors() reads, and removedNames is simply ignored.
+  const rosterPayload = { updatedAt: Date.now() };
   // Today's flavor list + target numbers double as the persistent store-level default —
   // carried forward into any new day (loadRunForDate()) until a manager changes it again.
   // Only captured while editing *today*, so recalling/correcting a past date never
@@ -483,6 +546,7 @@ async function loadOrgStores() {
       const snap = await window._getDocs(coll);
       window._orgHasAnyStores = snap.docs.length > 0; // distinguishes "brand new org" from "just not assigned to one yet"
       stores = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      _promoteStoreOnlyFlavors(stores); // fire-and-forget; see its comment
     } else {
       const ids = window._userStores || [];
       const docs = await Promise.all(ids.map(id => window._getDoc(getStoreDocRef(window.getCurrentOrgId(), id))));
