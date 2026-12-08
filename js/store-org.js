@@ -2,6 +2,7 @@
 // Extracted from index.html — no logic changes.
 
 let _saving = false;
+let _noveltiesListSaved = false; // store doc has a `novelties` array at all — set in applyData(), read by js/novelties.js
 let _unsubscribeSnapshot = null;
 let _unsubscribeRunSnapshot = null;
 let _workingRunDate = null; // which date's run is currently loaded/editable — defaults to today in loadAll()
@@ -42,6 +43,8 @@ async function loadOrgMetadata() {
     _orgCustomFlavors = meta?.customFlavors || [];
     _orgFlavorEdits = meta?.flavorEdits || {};
     _orgFlavorRemovals = meta?.flavorRemovals || [];
+    _orgCustomNovelties = meta?.customNovelties || [];
+    _orgNoveltyRemovals = meta?.noveltyRemovals || [];
     _orgDefaultFlavorPrices = meta?.defaultFlavorPrices || {};
   } catch (e) {
     console.error('Org metadata load error:', e);
@@ -148,7 +151,13 @@ function applyData(data) {
   }).filter(f => roster.find(x => x.name === f.name));
   _storeEvents = data?.storeEvents || [];
   _storeSettings = data?.settings || {};
-  novelties = data?.novelties || [];
+  // The store's tracked novelties, limited to what's still on the master list
+  // (a corporate removal drops it here). _noveltiesListSaved tells "this store
+  // never set up its list" (seed it) apart from "the manager untracked everything".
+  _noveltiesListSaved = Array.isArray(data?.novelties);
+  novelties = typeof _filterToMasterNovelties === 'function'
+    ? _filterToMasterNovelties(data?.novelties || [])
+    : (data?.novelties || []);
   inventoryCatalog = data?.inventoryCatalog || [];
   _inventoryLastCountedAt = data?.inventoryLastCountedAt || null;
   tempEquipment = data?.tempEquipment || [];
@@ -428,7 +437,12 @@ function storeShortagesCount(store) {
 
 // Buckets made today (only if lastRunDate matches today).
 function storeProductionToday(store) {
-  return store.lastRunDate === todayStr() ? (store.lastRunBuckets || 0) : 0;
+  const today = todayStr();
+  const fromEvents = (store.storeEvents || [])
+    .filter(ev => ev.type === 'run_completed' && ev.at && new Date(ev.at).toLocaleDateString('en-CA') === today)
+    .reduce((s, ev) => s + (ev.buckets || 0), 0);
+  if (fromEvents) return fromEvents;
+  return store.lastRunDate === today ? (store.lastRunBuckets || 0) : 0;
 }
 
 // Human-readable relative time from a Unix timestamp.

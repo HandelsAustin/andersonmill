@@ -16,7 +16,7 @@
   <!-- These fonts are expected to be installed on devices; system fallbacks provided -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-    import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot, collection, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { getFirestore, connectFirestoreEmulator, doc, setDoc, getDoc, getDocs, deleteDoc, onSnapshot, collection, query, orderBy, limit, where, documentId, arrayUnion, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
     import { getAuth, connectAuthEmulator, setPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, reauthenticateWithCredential, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
     import { FIREBASE_CONFIG, DEFAULT_ORG_ID, DEFAULT_ORG_META, ROLES, STORAGE_KEYS } from "./config.js";
 
@@ -66,6 +66,10 @@
     window._query = query;
     window._orderBy = orderBy;
     window._limit = limit;
+    window._where = where;
+    window._documentId = documentId;
+    window._arrayUnion = arrayUnion;
+    window._runTransaction = runTransaction;
     window._auth = auth;
     window._firebaseReady = true;
     window._STORAGE_KEYS = STORAGE_KEYS;
@@ -169,6 +173,15 @@
     }
     .settings-panel { background: var(--panel-bg); border: 1.5px solid var(--text-accent); border-radius: 14px; }
     .settings-section { margin-bottom: 20px; }
+    /* Admin tab groups (js/settings.js _settingsGroup) — collapsible, one per area of the app */
+    .settings-group { border: 1px solid var(--panel-border); border-radius: 10px; margin-bottom: 10px; background: var(--panel-bg-alt); overflow: hidden; }
+    .settings-group-header { width: 100%; display: flex; align-items: center; gap: 10px; padding: 14px 16px; min-height: 52px; background: none; border: none; color: var(--text-primary); font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
+    .settings-group-header .chev { color: var(--text-accent); width: 14px; flex-shrink: 0; transition: transform 0.15s; }
+    .settings-group.open .settings-group-header .chev { transform: rotate(90deg); }
+    .settings-group-header .badge { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--text-accent); border: 1px solid var(--text-accent); border-radius: 999px; padding: 2px 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .settings-group-body { display: none; padding: 6px 16px 4px; border-top: 1px solid var(--panel-border); background: var(--panel-bg); }
+    .settings-group.open .settings-group-body { display: block; }
+    .settings-group-body .settings-section { margin-top: 14px; }
     .settings-heading { font-size: 13px; font-weight: 700; color: var(--text-accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; font-family: 'Arial Narrow', Arial, sans-serif; }
     .settings-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
     .settings-label { font-size: 11px; color: var(--text-muted); font-family: 'Arial Narrow', Arial, sans-serif; }
@@ -511,7 +524,7 @@
   </div>
 
   <div class="tab-panel" id="tabPanelInventory">
-    <div class="tab-panel-header"><h2>Order</h2></div>
+    <div class="tab-panel-header"><h2>Inventory</h2></div>
     <div id="inventoryContent"></div>
   </div>
 
@@ -529,7 +542,7 @@
     <button class="tab-btn active" id="tabBtnRun" onclick="switchTab('Run')"><span class="tab-icon">&#127848;</span>Ice Cream Run</button>
     <button class="tab-btn" id="tabBtnNovelties" onclick="switchTab('Novelties')"><span class="tab-icon">&#127820;</span>Novelties</button>
     <button class="tab-btn" id="tabBtnTemps" onclick="switchTab('Temps')"><span class="tab-icon">&#127777;&#65039;</span>Temps</button>
-    <button class="tab-btn" id="tabBtnInventory" onclick="switchTab('Inventory')"><span class="tab-icon">&#128230;</span>Order</button>
+    <button class="tab-btn" id="tabBtnInventory" onclick="switchTab('Inventory')"><span class="tab-icon">&#128230;</span>Inventory</button>
     <button class="tab-btn" id="tabBtnSettings" onclick="requireManager(() => switchTab('Settings'))"><span class="tab-icon">&#9881;</span>Admin</button>
   </div>
 </div>

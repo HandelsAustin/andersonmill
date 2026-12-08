@@ -319,15 +319,105 @@ function _settingsInput(label, value, type = 'text') {
   return { wrap, input };
 }
 
+// ── Admin tab groups ─────────────────────────────────────────────────────────
+// The Admin tab is organized into collapsible groups, one per area of the app.
+// Which groups are open is remembered per device (localStorage), and kept in
+// memory too so the many renderSettingsPage() re-renders don't collapse them.
+const _ADMIN_OPEN_GROUPS_KEY = 'car_admin_open_groups';
+let _adminOpenGroups = null;
+function _getAdminOpenGroups() {
+  if (_adminOpenGroups) return _adminOpenGroups;
+  try { _adminOpenGroups = new Set(JSON.parse(localStorage.getItem(_ADMIN_OPEN_GROUPS_KEY) || '[]')); }
+  catch (e) { _adminOpenGroups = new Set(); }
+  return _adminOpenGroups;
+}
+
+// Returns { wrap, body } — sections are appended to body.
+function _settingsGroup(key, title, badgeText) {
+  const openSet = _getAdminOpenGroups();
+  const wrap = document.createElement('div');
+  wrap.className = 'settings-group' + (openSet.has(key) ? ' open' : '');
+
+  const header = document.createElement('button');
+  header.type = 'button';
+  header.className = 'settings-group-header';
+  header.setAttribute('aria-expanded', openSet.has(key) ? 'true' : 'false');
+  const chev = document.createElement('span');
+  chev.className = 'chev';
+  chev.textContent = '▸';
+  const label = document.createElement('span');
+  label.textContent = title;
+  header.append(chev, label);
+  if (badgeText) {
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = badgeText;
+    header.appendChild(badge);
+  }
+
+  const body = document.createElement('div');
+  body.className = 'settings-group-body';
+
+  header.onclick = () => {
+    const isOpen = wrap.classList.toggle('open');
+    header.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    if (isOpen) openSet.add(key); else openSet.delete(key);
+    try { localStorage.setItem(_ADMIN_OPEN_GROUPS_KEY, JSON.stringify([...openSet])); } catch (e) {}
+  };
+
+  wrap.append(header, body);
+  return { wrap, body };
+}
+
+// ── Theme (per device) ───────────────────────────────────────────────────────
+// Saved on this device only (localStorage), not the store doc. A device that
+// never picked one falls back to the store's old shared setting, so nobody's
+// screen changes on upgrade, then to dark.
+const _THEME_KEY = 'car_theme';
+function getDeviceTheme() {
+  try {
+    const t = localStorage.getItem(_THEME_KEY);
+    if (t === 'dark' || t === 'light') return t;
+  } catch (e) {}
+  return (typeof _storeSettings !== 'undefined' && _storeSettings && _storeSettings.theme) || 'dark';
+}
+function setDeviceTheme(theme) {
+  try { localStorage.setItem(_THEME_KEY, theme); } catch (e) {}
+  _applyNewPagesTheme(theme);
+}
+
+function _exportSection(title, note) {
+  const section = _settingsSection(title);
+  const noteEl = document.createElement('div');
+  noteEl.className = 'settings-note';
+  noteEl.style.marginBottom = '10px';
+  noteEl.textContent = note;
+  section.appendChild(noteEl);
+  return section;
+}
+
 function renderSettingsPage() {
   const content = document.getElementById('settingsContent');
   if (!content) return;
   content.innerHTML = '';
 
-  // Current Inventory Value itself now lives on the Manager Dashboard
-  // (js/dashboard.js showManagerDashboard()), not here — this tab still owns
-  // the inputs that feed it (Ice Cream Pricing below, Misc Items, and the
-  // Order tab's own catalog).
+  // Groups appear in the same order as the bottom tabs. Each section below
+  // appends into its group's body rather than straight onto the page.
+  const isCorporate = userHasRole(ROLES.CORPORATE_ADMIN);
+  const groups = {
+    store:     _settingsGroup('store',     'Store Settings'),
+    run:       _settingsGroup('run',       'Ice Cream Run'),
+    novelties: _settingsGroup('novelties', 'Novelties'),
+    temps:     _settingsGroup('temps',     'Temps'),
+    inventory: _settingsGroup('inventory', 'Inventory'),
+    corporate: isCorporate ? _settingsGroup('corporate', 'Corporate', 'Corporate only') : null,
+    prefs:     _settingsGroup('prefs',     'App Preferences', 'This device'),
+  };
+  Object.values(groups).forEach(g => { if (g) content.appendChild(g.wrap); });
+
+  // Current Inventory Value itself lives on the Manager Dashboard
+  // (js/dashboard.js showManagerDashboard()); the Inventory group owns the
+  // inputs that feed it (Ice Cream Pricing, Misc Items, the Order catalog).
 
   // ── Ice Cream Pricing (popup, 2026-09-13 — was an always-visible inline
   // list; moved behind a button to save space on an already-long page) ─────
@@ -341,7 +431,7 @@ function renderSettingsPage() {
     : '🍦 Manage Pricing';
   pricingBtn.onclick = () => openPricingModal();
   pricingSection.appendChild(pricingBtn);
-  content.appendChild(pricingSection);
+  groups.inventory.body.appendChild(pricingSection);
 
   // ── Corporate Default Ice Cream Pricing (CORPORATE_ADMIN only) ───────────
   // One-time import of the 2025 batch price sheet into
@@ -363,7 +453,7 @@ function renderSettingsPage() {
     importBtn.textContent = `Import 2025 Batch Price List (${Object.keys(DEFAULT_ICE_CREAM_PRICES_2025).length} flavors)`;
     importBtn.onclick = () => _importDefaultIceCreamPrices();
     importSection.appendChild(importBtn);
-    content.appendChild(importSection);
+    groups.corporate.body.appendChild(importSection);
   }
 
   // ── Miscellaneous Inventory Items ────────────────────────────────────────
@@ -445,15 +535,15 @@ function renderSettingsPage() {
       miscSection.appendChild(row);
     });
   }
-  content.appendChild(miscSection);
+  groups.inventory.body.appendChild(miscSection);
 
   // ── Order Tab Setup ───────────────────────────────────────────────────────
   // Moved from the Order tab (js/inventory.js) 2026-09-13 — that tab is now
   // daily-use only (view the list, enter On Hand, produce the order); catalog
   // setup (importing/adding items) lives here instead.
-  if (typeof _renderOrderCsvImportSection === 'function') _renderOrderCsvImportSection(content);
-  if (typeof _renderAddSupplyItemSection === 'function') _renderAddSupplyItemSection(content);
-  if (typeof _renderSupplyItemsSection === 'function') _renderSupplyItemsSection(content);
+  if (typeof _renderOrderCsvImportSection === 'function') _renderOrderCsvImportSection(groups.inventory.body);
+  if (typeof _renderAddSupplyItemSection === 'function') _renderAddSupplyItemSection(groups.inventory.body);
+  if (typeof _renderSupplyItemsSection === 'function') _renderSupplyItemsSection(groups.inventory.body);
 
   // ── Store Locations ───────────────────────────────────────────────────────
   // Shared dropdown source for Order tab items and Freezer/Fridge Equipment
@@ -521,7 +611,7 @@ function renderSettingsPage() {
       locSection.appendChild(row);
     });
   }
-  content.appendChild(locSection);
+  // Appended to Store Settings after Store Name / Manager PIN, further down.
 
   // ── Custom Order Sources ──────────────────────────────────────────────────
   const srcSection = _settingsSection('Custom Order Sources');
@@ -567,7 +657,7 @@ function renderSettingsPage() {
     row.append(label, removeBtn);
     srcSection.appendChild(row);
   });
-  content.appendChild(srcSection);
+  groups.inventory.body.appendChild(srcSection);
 
   // ── Store Name ───────────────────────────────────────────────────────────
   // Same email can be assigned to multiple stores (or, for CORPORATE_ADMIN, every
@@ -644,7 +734,7 @@ function renderSettingsPage() {
   }
 
   nameSection.appendChild(nameRow);
-  content.appendChild(nameSection);
+  groups.store.body.appendChild(nameSection);
 
   // ── Flavor Roster ─────────────────────────────────────────────────────────
   const rosterSection = _settingsSection('Flavor Roster');
@@ -662,32 +752,50 @@ function renderSettingsPage() {
   manageBtn.textContent = '☰ Manage Flavor Roster';
   manageBtn.onclick = () => { closeSettings(); openAddModal(); };
   rosterBtnRow.appendChild(manageBtn);
-  if (userHasRole(ROLES.CORPORATE_ADMIN)) {
-    const bulkBtn = document.createElement('button');
-    bulkBtn.className = 'btn';
-    bulkBtn.textContent = '⇪ Bulk Import Flavors';
-    bulkBtn.onclick = () => openBulkImport();
-    rosterBtnRow.appendChild(bulkBtn);
+  rosterSection.appendChild(rosterBtnRow);
+  groups.run.body.appendChild(rosterSection);
+
+  // ── Master Flavor List (CORPORATE_ADMIN only) ────────────────────────────
+  // Company-wide flavor management — what every store's Flavor Roster picks from.
+  if (isCorporate) {
+    const masterSection = _settingsSection('Master Flavor List');
+    const masterNote = document.createElement('div');
+    masterNote.className = 'settings-note';
+    masterNote.style.marginBottom = '10px';
+    masterNote.textContent = "The flavors every store can choose from. Changes here apply to every store.";
+    masterSection.appendChild(masterNote);
+
+    const masterBtnRow = document.createElement('div');
+    masterBtnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
     const masterBtn = document.createElement('button');
     masterBtn.className = 'btn';
     masterBtn.textContent = '✏️ Edit Master Flavor List';
     masterBtn.onclick = () => _toggleMasterFlavorPanel();
-    rosterBtnRow.appendChild(masterBtn);
-  }
-  rosterSection.appendChild(rosterBtnRow);
+    const bulkBtn = document.createElement('button');
+    bulkBtn.className = 'btn';
+    bulkBtn.textContent = '⇪ Bulk Import Flavors';
+    bulkBtn.onclick = () => openBulkImport();
+    masterBtnRow.append(masterBtn, bulkBtn);
+    masterSection.appendChild(masterBtnRow);
 
-  if (userHasRole(ROLES.CORPORATE_ADMIN)) {
     const bulkPanel = document.createElement('div');
     bulkPanel.id = 'bulkImportPanel';
     bulkPanel.style.cssText = 'display:none;margin-top:10px;';
-    rosterSection.appendChild(bulkPanel);
+    masterSection.appendChild(bulkPanel);
 
     const masterPanel = document.createElement('div');
     masterPanel.id = 'masterFlavorPanel';
     masterPanel.style.cssText = 'display:none;margin-top:10px;';
-    rosterSection.appendChild(masterPanel);
+    masterSection.appendChild(masterPanel);
+    // First in the Corporate group, ahead of Corporate Default Ice Cream Pricing
+    groups.corporate.body.insertBefore(masterSection, groups.corporate.body.firstChild);
+    // Master Novelty List right after it (js/novelties.js)
+    if (typeof _renderMasterNoveltySection === 'function') {
+      const frag = document.createDocumentFragment();
+      _renderMasterNoveltySection(frag);
+      groups.corporate.body.insertBefore(frag, masterSection.nextSibling);
+    }
   }
-  content.appendChild(rosterSection);
 
   // ── Manager PIN (not relevant to CORPORATE_ADMIN — they bypass it entirely) ─
   if (!userHasRole(ROLES.CORPORATE_ADMIN)) {
@@ -702,8 +810,9 @@ function renderSettingsPage() {
     changePinBtn.textContent = '🔒 Change Manager PIN';
     changePinBtn.onclick = () => openPinModal('set', () => {});
     pinSection.appendChild(changePinBtn);
-    content.appendChild(pinSection);
+    groups.store.body.appendChild(pinSection);
   }
+  groups.store.body.appendChild(locSection);
 
   // ── Cabinet Numbering ─────────────────────────────────────────────────────
   const cabinetSection = _settingsSection('Cabinet Numbering');
@@ -717,32 +826,34 @@ function renderSettingsPage() {
   cabinetBtn.textContent = _cabinetSortEnabled ? '✕ Turn Off Cabinet Numbers' : '✚ Turn On Cabinet Numbers';
   cabinetBtn.onclick = () => { toggleCabinetNumbers(); renderSettingsPage(); };
   cabinetSection.appendChild(cabinetBtn);
-  content.appendChild(cabinetSection);
+  groups.run.body.appendChild(cabinetSection);
 
   // ── Export Data ───────────────────────────────────────────────────────────
-  const exportSection = _settingsSection('Export Data');
-  const exportNote = document.createElement('div');
-  exportNote.className = 'settings-note';
-  exportNote.style.marginBottom = '10px';
-  exportNote.textContent = "Download this store's recorded history as CSV files.";
-  exportSection.appendChild(exportNote);
-
-  const exportBtnRow = document.createElement('div');
-  exportBtnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;';
+  // One export section per group (was a single combined "Export Data" block).
+  const exportSection = _exportSection('Export Run Data', "Download this store's Ice Cream Run history as CSV files.");
   const runsBtn = document.createElement('button');
   runsBtn.className = 'btn';
   runsBtn.textContent = '⬇ Export Runs (CSV)';
   runsBtn.onclick = () => exportRunsCsv();
+  runsBtn.style.marginBottom = '14px';
+  exportSection.appendChild(runsBtn);
+
+  const noveltiesExport = _exportSection('Export Novelties Data', "Download this store's Novelties history as a CSV file.");
   const noveltiesBtn = document.createElement('button');
   noveltiesBtn.className = 'btn';
   noveltiesBtn.textContent = '⬇ Export Novelties (CSV)';
   noveltiesBtn.onclick = () => exportNoveltiesCsv();
+  noveltiesExport.appendChild(noveltiesBtn);
+  if (typeof _renderTrackedNoveltiesSection === 'function') _renderTrackedNoveltiesSection(groups.novelties.body);
+  groups.novelties.body.appendChild(noveltiesExport);
+
+  const inventoryExport = _exportSection('Export Inventory Data', "Download this store's inventory count history as a CSV file.");
   const inventoryBtn = document.createElement('button');
   inventoryBtn.className = 'btn';
   inventoryBtn.textContent = '⬇ Export Inventory (CSV)';
   inventoryBtn.onclick = () => exportInventoryCsv();
-  exportBtnRow.append(runsBtn, noveltiesBtn, inventoryBtn);
-  exportSection.appendChild(exportBtnRow);
+  inventoryExport.appendChild(inventoryBtn);
+  groups.inventory.body.appendChild(inventoryExport);
 
   const monthLabel = document.createElement('div');
   monthLabel.className = 'settings-label';
@@ -762,7 +873,7 @@ function renderSettingsPage() {
   monthBtn.onclick = () => exportMonthlyBatchReport(monthInput.value);
   monthRow.append(monthInput, monthBtn);
   exportSection.appendChild(monthRow);
-  content.appendChild(exportSection);
+  groups.run.body.appendChild(exportSection);
 
   // ── Last 30 Days by Flavor ────────────────────────────────────────────────
   const last30Section = _settingsSection('Last 30 Days by Flavor');
@@ -778,7 +889,7 @@ function renderSettingsPage() {
   last30Results.style.marginTop = '10px';
   last30Btn.onclick = () => _renderLast30DaysReport(last30Results);
   last30Section.append(last30Btn, last30Results);
-  content.appendChild(last30Section);
+  groups.run.body.appendChild(last30Section);
 
   // ── Tear Down Log ─────────────────────────────────────────────────────────
   const tearDownSection = _settingsSection('Tear Down Log');
@@ -802,7 +913,7 @@ function renderSettingsPage() {
   tearDownViewBtn.onclick = () => _renderTearDownLogView(tearDownDateInput.value, tearDownResults);
   tearDownRow.append(tearDownDateInput, tearDownViewBtn);
   tearDownSection.append(tearDownRow, tearDownResults);
-  content.appendChild(tearDownSection);
+  groups.run.body.appendChild(tearDownSection);
 
   // ── Freezer/Fridge Equipment ─────────────────────────────────────────────
   // Adding new equipment (js/temps.js _buildTempEquipmentManager()) moved
@@ -854,7 +965,7 @@ function renderSettingsPage() {
     }
     tempEquipSection.appendChild(tempEquipBody);
   }
-  content.appendChild(tempEquipSection);
+  groups.temps.body.appendChild(tempEquipSection);
 
   // ── Freezer/Fridge Temp Log ────────────────────────────────────────────────
   const tempsSection = _settingsSection('Freezer/Fridge Temp Log');
@@ -878,7 +989,7 @@ function renderSettingsPage() {
   tempsViewBtn.onclick = () => _renderTempsLogView(tempsDateInput.value, tempsResults);
   tempsRow.append(tempsDateInput, tempsViewBtn);
   tempsSection.append(tempsRow, tempsResults);
-  content.appendChild(tempsSection);
+  groups.temps.body.appendChild(tempsSection);
 
   // ── Create Store Owner Account (CORPORATE_ADMIN only) ────────────────────
   if (userHasRole(ROLES.CORPORATE_ADMIN)) {
@@ -889,7 +1000,7 @@ function renderSettingsPage() {
     createNote.textContent = "Provisions a new login immediately, pre-assigned to whichever store(s) you pick below. There's no email invite — share the password shown after creating it with the store owner yourself; they can change it later via \"Forgot password?\" on the sign-in screen.";
     createSection.appendChild(createNote);
     _renderCreateAccountForm(createSection);
-    content.appendChild(createSection);
+    groups.corporate.body.appendChild(createSection);
   }
 
   // ── Users & Roles (CORPORATE_ADMIN only) ─────────────────────────────────
@@ -902,12 +1013,12 @@ function renderSettingsPage() {
     loading.textContent = 'Loading…';
     usersList.appendChild(loading);
     usersSection.appendChild(usersList);
-    content.appendChild(usersSection);
+    groups.corporate.body.appendChild(usersSection);
     _loadMembersIntoSettings(usersList);
   }
 
-  // ── App Preferences ───────────────────────────────────────────────────────
-  const prefSection = _settingsSection('App Preferences');
+  // ── App Preferences (this device only) ────────────────────────────────────
+  const prefSection = _settingsSection('Theme');
   const themeRow = document.createElement('div');
   themeRow.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;';
   const themeLabel = document.createElement('span');
@@ -920,22 +1031,19 @@ function renderSettingsPage() {
     const opt = document.createElement('option');
     opt.value = v;
     opt.textContent = v === 'dark' ? 'Dark' : 'Light';
-    if ((_storeSettings.theme || 'dark') === v) opt.selected = true;
+    if (getDeviceTheme() === v) opt.selected = true;
     themeSelect.appendChild(opt);
   });
-  themeSelect.onchange = () => {
-    saveStoreSettings({ theme: themeSelect.value });
-    _applyNewPagesTheme(themeSelect.value);
-  };
+  themeSelect.onchange = () => setDeviceTheme(themeSelect.value);
   themeRow.append(themeLabel, themeSelect);
   prefSection.appendChild(themeRow);
   const themeNote = document.createElement('div');
   themeNote.className = 'settings-note';
-  themeNote.textContent = 'Applies to Settings, Novelties, and Inventory pages only — production and dashboard screens stay dark for now.';
+  themeNote.textContent = 'Only changes this device. Applies to the Admin, Novelties, and Inventory pages — production and dashboard screens stay dark for now.';
   prefSection.appendChild(themeNote);
-  content.appendChild(prefSection);
+  groups.prefs.body.appendChild(prefSection);
 
-  _applyNewPagesTheme(_storeSettings.theme || 'dark');
+  _applyNewPagesTheme(getDeviceTheme());
 }
 
 // Toggles the light/dark CSS-variable scope on the new-page tab panels only

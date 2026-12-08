@@ -83,11 +83,112 @@ function _activityLabel(ev) {
   const attr = ev.by
     ? `<span style="color:#5a7a9a;font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;"> · by ${ev.by}</span>`
     : '';
+  const pending = ev.notSubmitted
+    ? `<span style="color:#f0a500;font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;"> · not submitted</span>`
+    : '';
   if (ev.type === 'run_completed') {
     const b = ev.buckets || 0;
-    return `Production run — ${b} bucket${b !== 1 ? 's' : ''} made${attr}`;
+    return `Production run — ${b} bucket${b !== 1 ? 's' : ''} made${attr}${pending}`;
   }
-  return (ev.type || 'event').replace(/_/g, ' ') + attr;
+  if (ev.type === 'novelties_completed') {
+    const n = ev.items || 0;
+    return `Novelties — ${n} made${attr}${pending}`;
+  }
+  return (ev.type || 'event').replace(/_/g, ' ') + attr + pending;
+}
+
+// ── DAILY-RECORD HISTORY ─────────────────────────────────────────────────────
+// storeEvents[] on the store doc only gets an entry when someone finishes the
+// Review & Submit step. But every Made tap is already saved in that day's
+// runs/{date} (runMade/cateringMade) and noveltiesLog/{date} (items[].madeQty)
+// doc, submitted or not. Without this, a store whose crew records what they
+// make but skips the final Submit (or whose entry was lost to another device
+// overwriting the list) shows an empty dashboard even though weeks of
+// production are sitting in Firestore. This reads those daily records back
+// and fills in any day storeEvents doesn't already cover.
+const DASHBOARD_HISTORY_DAYS = 60;
+
+function _noonOf(dateStr) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(y, m - 1, d, 12).getTime();
+}
+function _nextDateStr(dateStr) {
+  return new Date(_noonOf(dateStr) + 86400000).toLocaleDateString('en-CA');
+}
+const _sumValues = obj => Object.values(obj || {}).reduce((s, v) => s + (Number(v) || 0), 0);
+
+async function _loadDailyHistory(orgId, storeId) {
+  // Doc ids are YYYY-MM-DD, so an id range is a date range.
+  const since = new Date(Date.now() - DASHBOARD_HISTORY_DAYS * 86400000).toLocaleDateString('en-CA');
+  const read = async colRef => {
+    const q = window._query(colRef, window._where(window._documentId(), '>=', since));
+    return (await window._getDocs(q)).docs;
+  };
+  const [runDocs, novDocs] = await Promise.all([
+    read(window.getStoreRunLogCollectionRef(orgId, storeId)),
+    read(window.getStoreNoveltiesLogCollectionRef(orgId, storeId)),
+  ]);
+  const runs = runDocs.map(d => {
+    const x = d.data();
+    const flavors = Object.fromEntries(Object.entries(x.runMade || {}).filter(([, v]) => v > 0));
+    const cateringFlavors = Object.fromEntries(Object.entries(x.cateringMade || {}).filter(([, v]) => v > 0));
+    return { date: d.id, submitted: x.submitted === true, buckets: _sumValues(flavors), flavors, cateringBuckets: _sumValues(cateringFlavors), cateringFlavors };
+  });
+  const novelties = novDocs.map(d => {
+    const x = d.data();
+    const categories = {};
+    let items = 0;
+    (x.items || []).forEach(e => {
+      const q = Number(e.madeQty) || 0;
+      if (q > 0) { items += q; categories[e.category] = (categories[e.category] || 0) + q; }
+    });
+    return { date: d.id, submitted: x.submitted === true, items, categories };
+  });
+  return { runs, novelties };
+}
+
+// Returns storeEvents plus one derived event for every day that has made
+// counts in its daily record but no matching storeEvents entry. A submitted
+// day is matched one-to-one with an existing event dated that day or the next
+// (a run calculated at close is often finished the following morning), so
+// days that already show on the dashboard are never counted twice.
+function _mergeDailyHistory(storeEvents, history) {
+  const events = [...(storeEvents || [])];
+  const claimed = new Set();
+  const derived = [];
+  const addFrom = (type, days, toEvent) => {
+    [...days].sort((a, b) => a.date.localeCompare(b.date)).forEach(day => {
+      const hasMade = type === 'run_completed' ? (day.buckets + day.cateringBuckets) > 0 : day.items > 0;
+      if (day.submitted) {
+        const next = _nextDateStr(day.date);
+        const candidates = events
+          .map((ev, i) => ({ ev, i, d: ev.at ? new Date(ev.at).toLocaleDateString('en-CA') : '' }))
+          .filter(c => c.ev.type === type && !claimed.has(c.i) && (c.ev.runDate ? c.ev.runDate === day.date : (c.d === day.date || c.d === next)));
+        const match = candidates.find(c => c.d === day.date || c.ev.runDate === day.date) || candidates[0];
+        if (match) { claimed.add(match.i); return; }
+      }
+      if (hasMade) derived.push({ ...toEvent(day), at: _noonOf(day.date), runDate: day.date, derived: true, ...(day.submitted ? {} : { notSubmitted: true }) });
+    });
+  };
+  addFrom('run_completed', history.runs, d => ({
+    type: 'run_completed', buckets: d.buckets,
+    ...(Object.keys(d.flavors).length ? { flavors: d.flavors } : {}),
+    ...(d.cateringBuckets > 0 ? { cateringBuckets: d.cateringBuckets, cateringFlavors: d.cateringFlavors } : {}),
+  }));
+  addFrom('novelties_completed', history.novelties, d => ({ type: 'novelties_completed', items: d.items, categories: d.categories }));
+  return [...events, ...derived].sort((a, b) => (a.at || 0) - (b.at || 0));
+}
+
+// Store doc + daily records → merged event list. Falls back to storeEvents
+// alone if the daily records can't be read (offline, rules).
+async function loadStoreHistoryEvents(orgId, storeId, storeEvents) {
+  if (!window._firebaseReady || !window._getDocs || !window._where) return storeEvents || [];
+  try {
+    return _mergeDailyHistory(storeEvents, await _loadDailyHistory(orgId, storeId));
+  } catch (e) {
+    console.error('Daily history load error:', e);
+    return storeEvents || [];
+  }
 }
 
 // ── Region (lightweight — a free-text tag on the store doc, not a separate
@@ -348,6 +449,7 @@ async function renderMultiStoreOverview(content) {
       } catch (e) {
         store.activeFlavors = []; // offline/denied — falls back to "no data" for this store, not a hard failure
       }
+      store.storeEvents = await loadStoreHistoryEvents(orgId, store.id, store.storeEvents);
     }));
   } catch (e) {
     loadingEl.textContent = 'Could not load store data. Check your connection.';
@@ -656,6 +758,9 @@ function _sumNoveltyCategory(events, category) {
   return events.reduce((s, ev) => s + ((ev.categories && ev.categories[category]) || 0), 0);
 }
 
+let _mgrHistory = null;          // { storeId, history (raw daily records), loadedAt }
+let _mgrHistoryLoading = false;
+
 function showManagerDashboard() {
   const overlay = document.getElementById('managerDashboardOverlay');
   const content = document.getElementById('managerDashboardContent');
@@ -666,8 +771,27 @@ function showManagerDashboard() {
   const today      = todayStr();
   const now        = Date.now();
 
+  // storeEvents plus days recovered from the daily run/novelties records (see
+  // loadStoreHistoryEvents()). First paint uses whatever is cached; the daily
+  // records then load in the background and re-render this dashboard once.
+  const sameStore = _mgrHistory && _mgrHistory.storeId === currentStoreId;
+  const histFresh = sameStore && (now - _mgrHistory.loadedAt) < 60000;
+  const events = sameStore && _mgrHistory.history ? _mergeDailyHistory(_storeEvents, _mgrHistory.history) : _storeEvents;
+  if (!histFresh && !_mgrHistoryLoading && window._firebaseReady && window._getDocs && window._where) {
+    _mgrHistoryLoading = true;
+    _loadDailyHistory(window.getCurrentOrgId(), currentStoreId).then(history => {
+      _mgrHistory = { storeId: currentStoreId, history, loadedAt: Date.now() };
+    }).catch(e => {
+      console.error('Daily history load error:', e);
+      _mgrHistory = { storeId: currentStoreId, history: null, loadedAt: Date.now() };
+    }).finally(() => {
+      _mgrHistoryLoading = false;
+      if (overlay.classList.contains('open') && window.getCurrentStoreId() === currentStoreId) showManagerDashboard();
+    });
+  }
+
   // Today's runs (from storeEvents)
-  const todayRuns = _storeEvents.filter(ev =>
+  const todayRuns = events.filter(ev =>
     ev.type === 'run_completed' &&
     new Date(ev.at).toLocaleDateString('en-CA') === today
   );
@@ -687,7 +811,7 @@ function showManagerDashboard() {
   const durationTodayMs = todayRuns.reduce((s, ev) => s + (ev.durationMs || 0), 0);
 
   // Novelties made today, broken down by category (from novelties_completed storeEvents)
-  const todayNoveltiesEvents = _storeEvents.filter(ev =>
+  const todayNoveltiesEvents = events.filter(ev =>
     ev.type === 'novelties_completed' &&
     new Date(ev.at).toLocaleDateString('en-CA') === today
   );
@@ -696,13 +820,13 @@ function showManagerDashboard() {
   const bananasToday     = _sumNoveltyCategory(todayNoveltiesEvents, 'Chocolate Bananas');
 
   // Last production activity
-  const lastRun   = [..._storeEvents].reverse().find(ev => ev.type === 'run_completed');
+  const lastRun   = [...events].reverse().find(ev => ev.type === 'run_completed');
   const lastRunAt = lastRun?.at || _storeDoc?.lastRunAt || null;
 
   // Flavor analytics — last 30 days from storeEvents entries with flavor data
   const cutoff30 = now - 30 * 24 * 60 * 60 * 1000;
   const flavorTotals = {};
-  _storeEvents.filter(ev => ev.type === 'run_completed' && ev.at >= cutoff30 && ev.flavors).forEach(ev => {
+  events.filter(ev => ev.type === 'run_completed' && ev.at >= cutoff30 && ev.flavors).forEach(ev => {
     Object.entries(ev.flavors).forEach(([n, c]) => { flavorTotals[n] = (flavorTotals[n] || 0) + c; });
   });
   const flavorsSorted = Object.entries(flavorTotals).sort((a, b) => b[1] - a[1]);
@@ -713,7 +837,7 @@ function showManagerDashboard() {
     : [];
 
   // Production — Last 30 Days (same shape as Today's Production, summed over 30 days)
-  const runsLast30       = _storeEvents.filter(ev => ev.type === 'run_completed' && ev.at >= cutoff30);
+  const runsLast30       = events.filter(ev => ev.type === 'run_completed' && ev.at >= cutoff30);
   const bucketsLast30    = runsLast30.reduce((s, ev) => s + (ev.buckets || 0), 0);
   const runsWithDur30    = runsLast30.filter(ev => ev.durationMs > 0);
   let avgBph30 = null;
@@ -723,7 +847,7 @@ function showManagerDashboard() {
     avgBph30 = th30 > 0 ? roundToHalf(tb30 / th30) : null;
   }
   const durationLast30Ms = runsLast30.reduce((s, ev) => s + (ev.durationMs || 0), 0);
-  const noveltiesLast30Events = _storeEvents.filter(ev => ev.type === 'novelties_completed' && ev.at >= cutoff30);
+  const noveltiesLast30Events = events.filter(ev => ev.type === 'novelties_completed' && ev.at >= cutoff30);
   const sandwichesLast30 = _sumNoveltyCategory(noveltiesLast30Events, 'Ice Cream Sandwiches');
   const popsLast30        = _sumNoveltyCategory(noveltiesLast30Events, 'Handel Pops');
   const bananasLast30     = _sumNoveltyCategory(noveltiesLast30Events, 'Chocolate Bananas');
@@ -731,8 +855,8 @@ function showManagerDashboard() {
   // 7-day trend
   const day7  = now - 7  * 24 * 60 * 60 * 1000;
   const day14 = now - 14 * 24 * 60 * 60 * 1000;
-  const recent7 = _storeEvents.filter(ev => ev.type === 'run_completed' && ev.at >= day7);
-  const prev7   = _storeEvents.filter(ev => ev.type === 'run_completed' && ev.at >= day14 && ev.at < day7);
+  const recent7 = events.filter(ev => ev.type === 'run_completed' && ev.at >= day7);
+  const prev7   = events.filter(ev => ev.type === 'run_completed' && ev.at >= day14 && ev.at < day7);
   let trendPct = null, trendDir = 'flat';
   if (recent7.length >= 1 && prev7.length >= 1) {
     const rB = recent7.reduce((s, ev) => s + (ev.buckets || 0), 0);

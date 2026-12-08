@@ -4,6 +4,11 @@
 let _orgCustomFlavors = []; // [{name, category, type}] — corporate-added, shared across every store in the org; populated by loadOrgMetadata() in store-org.js
 let _orgFlavorEdits = {}; // { [name]: {category?, type?} } — corporate code/type edits to any existing flavor, org-wide
 let _orgFlavorRemovals = []; // [name, ...] — corporate permanent removals, org-wide (distinct from a store's own removedNames)
+// Master novelty list (see js/novelties.js "Master novelty list") — declared here,
+// not in novelties.js, because loadOrgMetadata() can assign them before
+// novelties.js (a later deferred script) has run.
+let _orgCustomNovelties = [];  // [{category, name}] — corporate-added novelties, org-wide
+let _orgNoveltyRemovals = [];  // ["Category::Name", ...] — corporate removals, org-wide
 
 const MASTER_ROSTER = [
   {category:"90301", name:"Banana (BAN)", type:"TD"},

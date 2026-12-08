@@ -356,7 +356,7 @@ function renderTempsPage() {
     loadTempsForDate(todayStr()); // async — re-renders once the log loads
     return;
   }
-  if (typeof _applyNewPagesTheme === 'function') _applyNewPagesTheme((_storeSettings && _storeSettings.theme) || 'dark');
+  if (typeof _applyNewPagesTheme === 'function') _applyNewPagesTheme(getDeviceTheme());
   content.innerHTML = '';
 
   const dateBar = document.createElement('div');

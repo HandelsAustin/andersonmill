@@ -1130,6 +1130,31 @@ function _currentUserName() {
 // novelties_completed entries — see appHelpers.js) so the store detail panel
 // and dashboard trend sections can show history without any extra Firestore
 // reads — it's part of the store doc already loaded by getDocs.
+// Adds one entry to the store doc's storeEvents[] (plus any extra store-doc
+// fields) without rewriting the whole list. Writing the full array from this
+// device's in-memory copy used to let a device holding a stale copy (e.g. a
+// tablet left open since yesterday) silently erase entries other devices had
+// added since. arrayUnion appends server-side; the list is then trimmed back
+// to STORE_EVENTS_MAX_ENTRIES in a transaction (best effort — skipped offline,
+// retried on the next append).
+async function appendStoreEvent(entry, extraFields = {}) {
+  _storeEvents = [..._storeEvents, entry].slice(-STORE_EVENTS_MAX_ENTRIES);
+  const ref = getStoreDocRef();
+  if (!window._arrayUnion) {
+    await window._setDoc(ref, { ...extraFields, storeEvents: _storeEvents }, { merge: true });
+    return;
+  }
+  await window._setDoc(ref, { ...extraFields, storeEvents: window._arrayUnion(entry) }, { merge: true });
+  if (!window._runTransaction) return;
+  try {
+    await window._runTransaction(window._db, async tx => {
+      const snap = await tx.get(ref);
+      const list = (snap.exists() && snap.data().storeEvents) || [];
+      if (list.length > STORE_EVENTS_MAX_ENTRIES) tx.update(ref, { storeEvents: list.slice(-STORE_EVENTS_MAX_ENTRIES) });
+    });
+  } catch (e) { console.warn('storeEvents trim skipped:', e); }
+}
+
 async function writeRunSummary() {
   const cateringMadeCount = Object.values(cateringMade).reduce((s, v) => s + v, 0);
   if (_totalBucketsMade <= 0 && cateringMadeCount === 0) return;
@@ -1150,18 +1175,17 @@ async function writeRunSummary() {
     const userName = _currentUserName();
     const newEntry = {
       type: 'run_completed', buckets: _totalBucketsMade, at: Date.now(),
+      runDate: _workingRunDate || todayStr(),
       ...(userName ? { by: userName } : {}),
       ...(Object.keys(flavors).length ? { flavors } : {}),
       ...(_runDurationMs > 0 ? { durationMs: _runDurationMs } : {}),
       ...(cateringMadeCount > 0 ? { cateringBuckets: cateringMadeCount, cateringFlavors } : {})
     };
-    _storeEvents = [..._storeEvents, newEntry].slice(-STORE_EVENTS_MAX_ENTRIES);
-    await window._setDoc(getStoreDocRef(), {
+    await appendStoreEvent(newEntry, {
       lastRunDate:    todayStr(),
       lastRunBuckets: _totalBucketsMade,
       lastRunAt:      Date.now(),
-      storeEvents:    _storeEvents
-    }, { merge: true });
+    });
     await window._setDoc(window.getStoreRunLogRef(_workingRunDate || todayStr()), { submitted: true }, { merge: true });
     // Only written when the pre-submit tear-down questions actually ran
     // (beginRunSummaryFlow() only asks them when today's run included a

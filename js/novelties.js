@@ -135,11 +135,348 @@ function _seedNoveltiesIfEmpty() {
   // former. See _storeDataLoaded's declaration (js/store-org.js) for the
   // full account of how this was discovered.
   if (typeof _storeDataLoaded !== 'undefined' && !_storeDataLoaded) return false;
-  if (novelties.length) return false;
-  novelties = NOVELTY_CATALOG.flatMap(group =>
-    group.items.map(name => ({ category: group.category, name, parLevel: NOVELTY_DEFAULT_PAR }))
-  );
+  // Only a store that has NEVER saved a list gets seeded — an empty saved list
+  // means the manager chose to track nothing, and must stay empty.
+  if (_noveltiesListSaved || novelties.length) return false;
+  novelties = _masterNoveltyList().map(n => ({ ...n, parLevel: NOVELTY_DEFAULT_PAR }));
+  _noveltiesListSaved = true;
   return true;
+}
+
+// ── Master novelty list ──────────────────────────────────────────────────────
+// Company-wide list = built-in NOVELTY_CATALOG + corporate-added items
+// (organizations/{orgId}.customNovelties), minus corporate removals
+// (organizations/{orgId}.noveltyRemovals, keyed "Category::Name"). Only
+// CORPORATE_ADMIN edits it. A store's own `novelties` array (with its Targets)
+// is the subset of it that store has chosen to track — same split as the
+// master flavor list vs. a store's flavor list.
+function _masterNoveltyList() {
+  const removed = new Set(_orgNoveltyRemovals);
+  const seen = new Set();
+  const out = [];
+  [...NOVELTY_CATALOG.flatMap(g => g.items.map(name => ({ category: g.category, name }))), ..._orgCustomNovelties]
+    .forEach(n => {
+      const key = _noveltyKey(n);
+      if (removed.has(key) || seen.has(key)) return;
+      seen.add(key);
+      out.push({ category: n.category, name: n.name });
+    });
+  return out;
+}
+
+// Category display order: built-in catalog order first, then any
+// corporate-added categories in the order they first appear.
+function _noveltyCategories(list) {
+  return NOVELTY_CATALOG.map(g => g.category)
+    .concat(list.map(n => n.category))
+    .filter((c, i, arr) => arr.indexOf(c) === i && list.some(n => n.category === c));
+}
+
+function _filterToMasterNovelties(list) {
+  const keys = new Set(_masterNoveltyList().map(_noveltyKey));
+  return (list || []).filter(n => keys.has(_noveltyKey(n)));
+}
+
+function isNoveltyTracked(item) {
+  const key = _noveltyKey(item);
+  return novelties.some(n => _noveltyKey(n) === key);
+}
+
+// Manager (PIN-gated Admin tab) — add/remove one master-list item from this
+// store's tracked list. A newly tracked item starts at the default Target.
+// Kept in master-list order so it lands in its usual spot on the Novelties tab.
+function setNoveltyTracked(item, tracked) {
+  const key = _noveltyKey(item);
+  if (tracked) {
+    if (isNoveltyTracked(item)) return;
+    novelties.push({ category: item.category, name: item.name, parLevel: NOVELTY_DEFAULT_PAR });
+    const order = _masterNoveltyList().map(_noveltyKey);
+    novelties.sort((a, b) => order.indexOf(_noveltyKey(a)) - order.indexOf(_noveltyKey(b)));
+  } else {
+    novelties = novelties.filter(n => _noveltyKey(n) !== key);
+  }
+  _noveltiesListSaved = true;
+  saveNoveltiesCatalog();
+}
+
+// See _makeCoalescedSaver() (appHelpers.js) — same race guard as the flavor overrides.
+async function _saveOrgNoveltiesOnce() {
+  if (!window._firebaseReady) { showStatusMessage('Offline — changes saved locally only', 3000); return; }
+  try {
+    await window._setDoc(getOrgDocRef(), { customNovelties: _orgCustomNovelties, noveltyRemovals: _orgNoveltyRemovals }, { merge: true });
+  } catch (e) {
+    console.error('Org novelty list save error:', e);
+    showStatusMessage('⚠ Could not save novelty list', 2500);
+  }
+}
+const saveOrgNovelties = _makeCoalescedSaver(_saveOrgNoveltiesOnce);
+
+// Corporate-only: add an item to the master list (existing or new category).
+// Stores don't track it automatically — each manager opts in. Returns true if
+// the master list changed (added, or a previously removed item restored).
+function addOrgNovelty(category, name) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN)) return false;
+  category = String(category || '').trim();
+  name = String(name || '').trim();
+  if (!category || !name) return false;
+  const lc = `${category}::${name}`.toLowerCase();
+  const removedKey = _orgNoveltyRemovals.find(k => k.toLowerCase() === lc);
+  if (removedKey) {
+    if (!confirm(`"${name}" (${category}) was removed from the master list. Restore it?`)) return false;
+    restoreOrgNovelty(removedKey);
+    return true;
+  }
+  if (_masterNoveltyList().some(n => _noveltyKey(n).toLowerCase() === lc)) {
+    alert(`"${name}" is already on the master list under ${category}.`);
+    return false;
+  }
+  _orgCustomNovelties = [..._orgCustomNovelties, { category, name }];
+  saveOrgNovelties();
+  showStatusMessage(`✓ "${name}" added to the master novelty list`, 2500);
+  return true;
+}
+
+// Corporate-only: remove an item from the master list — no store can track it
+// anymore. Also drops it from this store's tracked list now; other stores drop
+// it when they next load (applyData() → _filterToMasterNovelties()).
+function removeOrgNovelty(item) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN)) return;
+  const key = _noveltyKey(item);
+  if (_orgNoveltyRemovals.includes(key)) return;
+  _orgNoveltyRemovals = [..._orgNoveltyRemovals, key];
+  saveOrgNovelties();
+  if (isNoveltyTracked(item)) {
+    novelties = novelties.filter(n => _noveltyKey(n) !== key);
+    saveNoveltiesCatalog();
+  }
+  showStatusMessage(`"${item.name}" removed from every store's novelty list`, 2500);
+}
+
+function restoreOrgNovelty(key) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN)) return;
+  _orgNoveltyRemovals = _orgNoveltyRemovals.filter(k => k !== key);
+  saveOrgNovelties();
+  showStatusMessage('✓ Restored — every store can track it again', 2500);
+}
+
+function getRemovedOrgNovelties() {
+  return _orgNoveltyRemovals.map(key => {
+    const i = key.indexOf('::');
+    return { key, category: key.slice(0, i), name: key.slice(i + 2) };
+  });
+}
+
+// ── Admin tab ────────────────────────────────────────────────────────────────
+// "Tracked Novelties" (Novelties group, any manager): check/uncheck master-list
+// items for this store. "Master Novelty List" (Corporate group, corporate only):
+// add/remove/restore items. Panels re-render in place, and remember being open
+// across Admin re-renders. A master-list change also refreshes the Tracked
+// panel (it lives in another group) via _refreshTrackedNovelties.
+let _trackedNoveltiesOpen = false;
+let _masterNoveltiesOpen  = false;
+let _refreshTrackedNovelties = null;
+
+function _renderTrackedNoveltiesSection(container) {
+  // Tracked Novelties
+  const trackedSection = _settingsSection('Tracked Novelties');
+  const trackedNote = document.createElement('div');
+  trackedNote.className = 'settings-note';
+  trackedNote.style.marginBottom = '10px';
+  trackedSection.appendChild(trackedNote);
+  const trackedBtn = document.createElement('button');
+  trackedBtn.className = 'btn';
+  trackedSection.appendChild(trackedBtn);
+  const trackedPanel = document.createElement('div');
+  trackedPanel.style.marginTop = '10px';
+  trackedSection.appendChild(trackedPanel);
+
+  const refreshTracked = () => {
+    const master = _masterNoveltyList();
+    const count = master.filter(isNoveltyTracked).length;
+    trackedNote.textContent = `Tracking ${count} of ${master.length} items from the master list on the Novelties tab.`;
+    trackedBtn.textContent = _trackedNoveltiesOpen ? '▾ Done' : '☰ Choose Tracked Novelties';
+    trackedPanel.style.display = _trackedNoveltiesOpen ? '' : 'none';
+    if (_trackedNoveltiesOpen) _renderTrackedNoveltiesPanel(trackedPanel, refreshTracked);
+  };
+  trackedBtn.onclick = () => { _trackedNoveltiesOpen = !_trackedNoveltiesOpen; refreshTracked(); };
+  refreshTracked();
+  _refreshTrackedNovelties = refreshTracked;
+  container.appendChild(trackedSection);
+}
+
+function _renderMasterNoveltySection(container) {
+  if (!userHasRole(ROLES.CORPORATE_ADMIN)) return;
+  const masterSection = _settingsSection('Master Novelty List');
+  const masterNote = document.createElement('div');
+  masterNote.className = 'settings-note';
+  masterNote.style.marginBottom = '10px';
+  masterNote.textContent = "The novelties every store can choose from. Changes here apply to every store.";
+  masterSection.appendChild(masterNote);
+  const masterBtn = document.createElement('button');
+  masterBtn.className = 'btn';
+  masterSection.appendChild(masterBtn);
+  const masterPanel = document.createElement('div');
+  masterPanel.style.marginTop = '10px';
+  masterSection.appendChild(masterPanel);
+
+  const refreshMaster = () => {
+    masterBtn.textContent = _masterNoveltiesOpen ? '▾ Done' : '✏️ Edit Master Novelty List';
+    masterPanel.style.display = _masterNoveltiesOpen ? '' : 'none';
+    if (_masterNoveltiesOpen) _renderMasterNoveltyPanel(masterPanel, () => {
+      refreshMaster();
+      if (_refreshTrackedNovelties) _refreshTrackedNovelties();
+    });
+  };
+  masterBtn.onclick = () => { _masterNoveltiesOpen = !_masterNoveltiesOpen; refreshMaster(); };
+  refreshMaster();
+  container.appendChild(masterSection);
+}
+
+function _noveltyCategoryHeading(text) {
+  const h = document.createElement('div');
+  h.style.cssText = 'font-size:12px;font-weight:700;color:var(--text-accent);margin:12px 0 4px;display:flex;align-items:center;gap:10px;';
+  h.textContent = text;
+  return h;
+}
+
+function _renderTrackedNoveltiesPanel(panel, refresh) {
+  panel.innerHTML = '';
+  const master = _masterNoveltyList();
+  if (!master.length) {
+    const empty = document.createElement('div');
+    empty.className = 'settings-note';
+    empty.textContent = 'The master novelty list is empty.';
+    panel.appendChild(empty);
+    return;
+  }
+  _noveltyCategories(master).forEach(category => {
+    const items = master.filter(n => n.category === category);
+    const heading = _noveltyCategoryHeading(category);
+    const allOn = items.every(isNoveltyTracked);
+    const toggleAll = document.createElement('button');
+    toggleAll.type = 'button';
+    toggleAll.style.cssText = 'margin-left:auto;background:none;border:none;color:var(--text-muted);font-size:12px;text-decoration:underline;cursor:pointer;padding:4px;';
+    toggleAll.textContent = allOn ? 'None' : 'All';
+    toggleAll.onclick = () => { items.forEach(it => setNoveltyTracked(it, !allOn)); refresh(); };
+    heading.appendChild(toggleAll);
+    panel.appendChild(heading);
+
+    items.forEach(item => {
+      const row = document.createElement('label');
+      row.className = 'settings-card';
+      row.style.cssText += 'display:flex;align-items:center;gap:10px;margin-bottom:4px;cursor:pointer;min-height:44px;';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = isNoveltyTracked(item);
+      cb.style.cssText = 'width:20px;height:20px;flex-shrink:0;';
+      cb.onchange = () => { setNoveltyTracked(item, cb.checked); refresh(); };
+      const name = document.createElement('span');
+      name.style.fontSize = '13px';
+      name.textContent = item.name;
+      row.append(cb, name);
+      panel.appendChild(row);
+    });
+  });
+}
+
+function _renderMasterNoveltyPanel(panel, refresh) {
+  panel.innerHTML = '';
+  const master = _masterNoveltyList();
+
+  _noveltyCategories(master).forEach(category => {
+    panel.appendChild(_noveltyCategoryHeading(category));
+    master.filter(n => n.category === category).forEach(item => {
+      const row = document.createElement('div');
+      row.className = 'settings-card';
+      row.style.cssText += 'display:flex;align-items:center;gap:8px;margin-bottom:4px;';
+      const name = document.createElement('span');
+      name.style.cssText = 'flex:1;font-size:13px;';
+      name.textContent = item.name;
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '🗑';
+      removeBtn.title = "Remove from every store's novelty list";
+      removeBtn.style.cssText = 'background:none;border:none;color:var(--text-dim);font-size:15px;cursor:pointer;padding:6px;';
+      removeBtn.onclick = () => {
+        if (!confirm(`Remove "${item.name}" (${category}) from the master novelty list?\n\nNo store will be able to track it, and it will drop off every store's Novelties tab. You can bring it back later under "Removed Novelties".`)) return;
+        removeOrgNovelty(item);
+        refresh();
+      };
+      row.append(name, removeBtn);
+      panel.appendChild(row);
+    });
+  });
+
+  // Add an item
+  const addHeading = _noveltyCategoryHeading('Add a Novelty');
+  addHeading.style.marginTop = '16px';
+  panel.appendChild(addHeading);
+  const addRow = document.createElement('div');
+  addRow.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;';
+  const catSelect = document.createElement('select');
+  catSelect.className = 'settings-input';
+  catSelect.style.cssText = 'width:auto;flex:1;min-width:160px;';
+  _noveltyCategories(master).concat(NOVELTY_CATALOG.map(g => g.category))
+    .filter((c, i, arr) => arr.indexOf(c) === i)
+    .forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      catSelect.appendChild(opt);
+    });
+  const newOpt = document.createElement('option');
+  newOpt.value = '__new__';
+  newOpt.textContent = 'New category…';
+  catSelect.appendChild(newOpt);
+  const newCatInput = document.createElement('input');
+  newCatInput.className = 'settings-input';
+  newCatInput.placeholder = 'New category name';
+  newCatInput.style.cssText = 'display:none;flex:1;min-width:160px;';
+  catSelect.onchange = () => {
+    newCatInput.style.display = catSelect.value === '__new__' ? '' : 'none';
+    if (catSelect.value === '__new__') newCatInput.focus();
+  };
+  const nameInput = document.createElement('input');
+  nameInput.className = 'settings-input';
+  nameInput.placeholder = 'Item name';
+  nameInput.style.cssText = 'flex:2;min-width:160px;';
+  const addBtn = document.createElement('button');
+  addBtn.className = 'btn btn-green';
+  addBtn.textContent = '+ Add';
+  addBtn.onclick = () => {
+    const category = catSelect.value === '__new__' ? newCatInput.value : catSelect.value;
+    if (!String(category).trim()) { newCatInput.focus(); return; }
+    if (!nameInput.value.trim()) { nameInput.focus(); return; }
+    if (addOrgNovelty(category, nameInput.value)) refresh(); // else leave the typed text in place to fix
+  };
+  addRow.append(catSelect, newCatInput, nameInput, addBtn);
+  panel.appendChild(addRow);
+
+  // Removed items
+  const removed = getRemovedOrgNovelties();
+  const removedHeading = _noveltyCategoryHeading(`Removed Novelties (${removed.length})`);
+  removedHeading.style.marginTop = '16px';
+  panel.appendChild(removedHeading);
+  if (!removed.length) {
+    const none = document.createElement('div');
+    none.className = 'settings-note';
+    none.textContent = 'Nothing has been removed from the master list.';
+    panel.appendChild(none);
+    return;
+  }
+  removed.forEach(r => {
+    const row = document.createElement('div');
+    row.className = 'settings-card';
+    row.style.cssText += 'display:flex;align-items:center;gap:8px;margin-bottom:4px;';
+    const name = document.createElement('span');
+    name.style.cssText = 'flex:1;font-size:13px;opacity:0.75;';
+    name.textContent = `${r.name} — ${r.category}`;
+    const restoreBtn = document.createElement('button');
+    restoreBtn.className = 'btn';
+    restoreBtn.textContent = '↺ Restore';
+    restoreBtn.style.cssText = 'padding:6px 12px;font-size:13px;';
+    restoreBtn.onclick = () => { restoreOrgNovelty(r.key); refresh(); };
+    row.append(name, restoreBtn);
+    panel.appendChild(row);
+  });
 }
 
 // See _makeCoalescedSaver() (appHelpers.js): every Target/On Hand/Made edit
@@ -406,7 +743,7 @@ function renderNoveltiesPage() {
     loadNoveltiesForDate(todayStr()); // async — re-renders once the day's log loads
     return;
   }
-  if (typeof _applyNewPagesTheme === 'function') _applyNewPagesTheme((_storeSettings && _storeSettings.theme) || 'dark');
+  if (typeof _applyNewPagesTheme === 'function') _applyNewPagesTheme(getDeviceTheme());
   content.innerHTML = '';
 
   const toolbar = document.createElement('div');
@@ -424,6 +761,10 @@ function renderNoveltiesPage() {
   summary.style.marginBottom = '14px';
   content.appendChild(summary);
   _updateNoveltiesSummary();
+
+  if (!novelties.length) {
+    summary.textContent = 'No novelties are being tracked at this store. A manager can choose them in Admin → Novelties → Tracked Novelties.';
+  }
 
   NOVELTY_CATALOG.map(g => g.category)
     .filter((c, i, arr) => arr.indexOf(c) === i) // preserve catalog order; also covers any custom categories added later
@@ -709,10 +1050,10 @@ async function submitNoveltiesSummary() {
         });
         const newEntry = {
           type: 'novelties_completed', items: totalMade, categories, at: Date.now(),
+          runDate: _workingNoveltiesDate || todayStr(),
           ...(userName ? { by: userName } : {}),
         };
-        _storeEvents = [..._storeEvents, newEntry].slice(-STORE_EVENTS_MAX_ENTRIES);
-        await window._setDoc(getStoreDocRef(), { storeEvents: _storeEvents }, { merge: true });
+        await appendStoreEvent(newEntry);
       } catch (e) { console.error('Novelties summary write error:', e); }
     }
     try {
