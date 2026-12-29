@@ -48,19 +48,19 @@ function setSyncStatus(state) {
   };
   if (state === 'saving') {
     el.textContent = '⏳ Saving...';
-    _applyStyle('#8fa3be', 'transparent');
+    _applyStyle('var(--c-muted)', 'transparent');
   }
   if (state === 'saved') {
     _lastSyncAt = Date.now();
     el.textContent = '✓ Saved to cloud';
-    _applyStyle('#22a05a', 'transparent');
+    _applyStyle('var(--c-ok-text)', 'transparent');
   }
   if (state === 'error') {
     el.textContent = '⚠️ Save failed — tap to retry';
     el.style.cursor = 'pointer';
     el.title = 'Tap to retry save';
     el.onclick = () => saveAll();
-    _applyStyle('#ff6b6b', '#ff6b6b');
+    _applyStyle('var(--c-danger-text)', 'var(--c-danger-text)');
     return; // don't clear onclick below
   }
   // Clear retry affordance for all non-error states
@@ -70,17 +70,17 @@ function setSyncStatus(state) {
   if (state === 'loaded') {
     _lastSyncAt = Date.now();
     el.textContent = '✓ Loaded from cloud';
-    _applyStyle('#22a05a', 'transparent');
+    _applyStyle('var(--c-ok-text)', 'transparent');
   }
   if (state === 'offline') {
     const sinceStr = _lastSyncAt ? ` — last sync ${relativeTime(_lastSyncAt)}` : '';
     el.textContent = `📴 Offline — using local backup${sinceStr}`;
-    _applyStyle('#f0a500', '#f0a500');
+    _applyStyle('var(--c-warn-text)', 'var(--c-warn-text)');
   }
   if (state === 'reconnected') {
     _lastSyncAt = Date.now();
     el.textContent = '🔄 Reconnected — your work is safe';
-    _applyStyle('#22a05a', 'transparent');
+    _applyStyle('var(--c-ok-text)', 'transparent');
     // Revert to normal loaded state after 3s
     setTimeout(() => {
       const current = document.getElementById('syncStatus');
@@ -110,8 +110,8 @@ function showStatusMessage(msg, timeout=2200) {
     el.style.zIndex = '260';
     el.style.padding = '10px 14px';
     el.style.borderRadius = '8px';
-    el.style.background = '#2c3691';
-    el.style.color = '#fff';
+    el.style.background = 'var(--c-surface)';
+    el.style.color = 'var(--c-text)';
     el.style.boxShadow = '0 6px 18px rgba(0,0,0,0.12)';
     document.body.appendChild(el);
   }
@@ -400,16 +400,16 @@ function _showInstallHint() {
 
   const banner = document.createElement('div');
   banner.id = 'iosInstallBanner';
-  banner.style.cssText = 'position:fixed;bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:420px;background:#1a2f52;border:1.5px solid #4a7ab5;border-radius:10px;padding:14px 16px;z-index:260;display:flex;align-items:flex-start;gap:12px;box-shadow:0 6px 28px rgba(0,0,0,0.55);';
+  banner.style.cssText = 'position:fixed;bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:420px;background:var(--c-deep-4);border:1.5px solid var(--c-line-strong);border-radius:10px;padding:14px 16px;z-index:260;display:flex;align-items:flex-start;gap:12px;box-shadow:0 6px 28px rgba(0,0,0,0.55);';
   banner.innerHTML = `
     <span style="font-size:22px;flex-shrink:0;line-height:1.3;">📲</span>
     <div style="flex:1;min-width:0;">
-      <div style="font-size:13px;font-weight:700;color:#ffffff;margin-bottom:5px;">Install for quick daily access</div>
-      <div style="font-size:12px;color:#c5d8f0;font-family:'Arial Narrow',Arial,sans-serif;line-height:1.55;">
-        Tap the <strong style="color:#ffffff;">Share ⬆</strong> button in Safari, then <strong style="color:#ffffff;">"Add to Home Screen"</strong> to install. No App Store required.
+      <div style="font-size:13px;font-weight:700;color:var(--c-text);margin-bottom:5px;">Install for quick daily access</div>
+      <div style="font-size:12px;color:var(--c-text-soft);font-family:var(--f-body);line-height:1.55;">
+        Tap the <strong style="color:var(--c-text);">Share ⬆</strong> button in Safari, then <strong style="color:var(--c-text);">"Add to Home Screen"</strong> to install. No App Store required.
       </div>
     </div>
-    <button onclick="_dismissInstallHint()" style="background:none;border:none;color:#8fa3be;font-size:24px;cursor:pointer;padding:0;min-width:32px;line-height:1;flex-shrink:0;margin-top:-4px;-webkit-tap-highlight-color:transparent;" title="Dismiss">×</button>
+    <button onclick="_dismissInstallHint()" style="background:none;border:none;color:var(--c-muted);font-size:24px;cursor:pointer;padding:0;min-width:32px;line-height:1;flex-shrink:0;margin-top:-4px;-webkit-tap-highlight-color:transparent;" title="Dismiss">×</button>
   `;
   document.body.appendChild(banner);
   setTimeout(_dismissInstallHint, 15000); // auto-dismiss after 15s

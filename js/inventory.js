@@ -168,7 +168,7 @@ function _renderInventoryDatePicker() {
 
   const menu = document.createElement('div');
   menu.id = 'inventoryDateMenu';
-  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:#1a2744;border:1.5px solid #2e4a70;border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
+  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:var(--c-deep-2);border:1.5px solid var(--c-line);border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
   container.appendChild(menu);
 }
 
@@ -176,19 +176,19 @@ async function _toggleInventoryDateMenu() {
   const menu = document.getElementById('inventoryDateMenu');
   if (!menu) return;
   if (menu.style.display === 'block') { menu.style.display = 'none'; return; }
-  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">Loading…</div>';
+  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">Loading…</div>';
   menu.style.display = 'block';
   setTimeout(() => document.addEventListener('click', () => { menu.style.display = 'none'; }, { once: true }), 0);
 
   const dates = await listRecentInventoryDates();
   menu.innerHTML = '';
   if (!dates.length) {
-    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">No saved counts yet.</div>';
+    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">No saved counts yet.</div>';
     return;
   }
   dates.forEach(d => {
     const row = document.createElement('button');
-    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid #2e4a70;color:#c5d8f0;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;font-size:13px;cursor:pointer;';
+    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid var(--c-line);color:var(--c-text-soft);font-family:var(--f-body);font-size:13px;cursor:pointer;';
     row.textContent = d === todayStr() ? `${d} (Today)` : d;
     row.onclick = () => { loadInventoryForDate(d); menu.style.display = 'none'; };
     menu.appendChild(row);
@@ -374,7 +374,7 @@ function _buildCsvImportPanel(container) {
     label.textContent = `Last import: ${_lastImportBatch.names.length} item${_lastImportBatch.names.length !== 1 ? 's' : ''} at ${new Date(_lastImportBatch.importedAt).toLocaleTimeString()}`;
     const undoBtn = document.createElement('button');
     undoBtn.className = 'btn';
-    undoBtn.style.cssText = 'font-size:12px;padding:6px 12px;color:#ff8080;border-color:#d72627;';
+    undoBtn.style.cssText = 'font-size:12px;padding:6px 12px;color:var(--c-danger-text);border-color:var(--c-red);';
     undoBtn.textContent = '↺ Remove this import';
     undoBtn.onclick = () => _undoLastImport();
     undoRow.append(label, undoBtn);
@@ -739,7 +739,7 @@ function renderInventoryPage() {
 
   if (_isCountDue()) {
     const banner = document.createElement('div');
-    banner.style.cssText = 'padding:10px 14px;border-radius:8px;background:rgba(240,165,0,0.12);border:1px solid #f0a500;color:#f0a500;font-size:12px;font-weight:700;margin-bottom:14px;';
+    banner.style.cssText = 'padding:10px 14px;border-radius:8px;background:rgba(240,165,0,0.12);border:1px solid var(--c-warn-text);color:var(--c-warn-text);font-size:12px;font-weight:700;margin-bottom:14px;';
     banner.textContent = _inventoryLastCountedAt
       ? `⚠ Inventory count due — last counted ${relativeTime(_inventoryLastCountedAt)} (every ${_countIntervalDays()} days)`
       : '⚠ No inventory count on record yet — do an initial count below.';
@@ -826,8 +826,8 @@ function renderInventoryPage() {
     orderEl.style.cssText = 'font-size:12px;';
     const qty = _orderQty(item, entry);
     orderEl.innerHTML = qty > 0
-      ? `<span style="color:#ff8080;font-weight:700;">Order ${_formatQty(qty)} ${item.unit}</span>`
-      : `<span style="color:#22a05a;font-weight:700;">Stocked</span>`;
+      ? `<span style="color:var(--c-danger-text);font-weight:700;">Order ${_formatQty(qty)} ${item.unit}</span>`
+      : `<span style="color:var(--c-ok-text);font-weight:700;">Stocked</span>`;
 
     fieldsRow.append(onHandWrap, orderEl);
     row.appendChild(fieldsRow);
@@ -892,7 +892,7 @@ function renderInventoryPage() {
       const row = document.createElement('div');
       row.className = 'settings-card';
       row.style.cssText += 'display:flex;justify-content:space-between;margin-bottom:6px;';
-      row.innerHTML = `<span>#${item.distributorOrder || '—'} · ${item.name}</span><span style="font-weight:700;color:#ff8080;">${_formatQty(_orderQty(item, entry))} ${item.unit}</span>`;
+      row.innerHTML = `<span>#${item.distributorOrder || '—'} · ${item.name}</span><span style="font-weight:700;color:var(--c-danger-text);">${_formatQty(_orderQty(item, entry))} ${item.unit}</span>`;
       orderSection.appendChild(row);
     });
     const printBtn = document.createElement('button');

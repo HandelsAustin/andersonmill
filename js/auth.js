@@ -185,30 +185,30 @@ async function resetPassword() {
   const errEl = document.getElementById('authError');
   errEl.style.color = '';
   if (!email) {
-    errEl.style.color = '#d72627';
+    errEl.style.color = 'var(--c-red-text)';
     errEl.textContent = 'Enter your email above first, then tap "Forgot password?".';
     return;
   }
   if (!window._firebaseReady || !window._auth) {
-    errEl.style.color = '#d72627';
+    errEl.style.color = 'var(--c-red-text)';
     errEl.textContent = 'You must be online to reset your password.';
     return;
   }
   try {
     await window._sendPasswordResetEmail(window._auth, email);
-    errEl.style.color = '#22a05a';
+    errEl.style.color = 'var(--c-ok-text)';
     errEl.textContent = `✓ Password reset email sent to ${email}.`;
   } catch (e) {
     if (e.code === 'auth/invalid-email') {
-      errEl.style.color = '#d72627';
+      errEl.style.color = 'var(--c-red-text)';
       errEl.textContent = 'That email address looks invalid.';
     } else if (e.code === 'auth/user-not-found') {
       // Show the same success-style message either way so this can't be used
       // to probe which emails have manager accounts.
-      errEl.style.color = '#22a05a';
+      errEl.style.color = 'var(--c-ok-text)';
       errEl.textContent = `✓ If an account exists for ${email}, a reset email has been sent.`;
     } else {
-      errEl.style.color = '#d72627';
+      errEl.style.color = 'var(--c-red-text)';
       errEl.textContent = e.message || 'Could not send reset email. Try again shortly.';
       console.error('Password reset error:', e);
     }

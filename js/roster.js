@@ -183,9 +183,9 @@ function toMake(f) {
 }
 
 function typeColor(type) {
-  if (type === 'TD') return '#ff7a7a';
-  if (type === 'WO') return '#a8d8f0';
-  return '#6ab0ff';
+  if (type === 'TD') return 'var(--c-td)';
+  if (type === 'WO') return 'var(--c-wo)';
+  return 'var(--c-regular)';
 }
 
 function flavorClass(f) {
@@ -245,7 +245,7 @@ function buildQuantityStepper({ value, max = 99, onChange }) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
 
-  const btnStyle = 'width:44px;height:44px;font-size:20px;font-weight:700;background:#12223a;border:1.5px solid #2e4a70;border-radius:6px;color:#c5d8f0;cursor:pointer;touch-action:manipulation;line-height:1;padding:0;-webkit-tap-highlight-color:transparent;';
+  const btnStyle = 'width:44px;height:44px;font-size:20px;font-weight:700;background:var(--c-deep-1);border:1.5px solid var(--c-line);border-radius:6px;color:var(--c-text-soft);cursor:pointer;touch-action:manipulation;line-height:1;padding:0;-webkit-tap-highlight-color:transparent;';
 
   const minusBtn = document.createElement('button');
   minusBtn.textContent = '−';
@@ -254,7 +254,7 @@ function buildQuantityStepper({ value, max = 99, onChange }) {
   const val = document.createElement('span');
   let current = Math.max(0, parseInt(value) || 0);
   val.textContent = current;
-  val.style.cssText = 'min-width:28px;text-align:center;font-size:15px;font-weight:600;color:#f5f0e8;cursor:pointer;user-select:none;';
+  val.style.cssText = 'min-width:28px;text-align:center;font-size:15px;font-weight:600;color:var(--c-text);cursor:pointer;user-select:none;';
   val.title = 'Tap to enter value';
 
   const plusBtn = document.createElement('button');
@@ -301,7 +301,7 @@ function buildQuantityStepper({ value, max = 99, onChange }) {
     inp.inputMode = 'numeric';
     inp.pattern = '[0-9]*';
     inp.value = current;
-    inp.style.cssText = 'width:52px;font-size:15px;font-weight:600;text-align:center;background:#12223a;border:1.5px solid #98d4e3;border-radius:6px;color:#f5f0e8;padding:4px 2px;';
+    inp.style.cssText = 'width:52px;font-size:15px;font-weight:600;text-align:center;background:var(--c-deep-1);border:1.5px solid var(--c-line-accent);border-radius:6px;color:var(--c-text);padding:4px 2px;';
     wrap.replaceChild(inp, val);
     inp.focus();
     inp.select();
@@ -369,10 +369,10 @@ function updateSortToggleUI() {
   row.style.display = 'flex';
   if (_cabinetSortEnabled) {
     label.textContent = 'Cabinet numbers assigned';
-    if (btn) { btn.textContent = '✕ Turn Off Cabinet Numbers'; btn.style.borderColor = '#d72627'; btn.style.color = '#ffffff'; btn.style.background = '#d72627'; }
+    if (btn) { btn.textContent = '✕ Turn Off Cabinet Numbers'; btn.style.borderColor = 'var(--c-red)'; btn.style.color = 'var(--c-text)'; btn.style.background = 'var(--c-red)'; }
   } else {
     label.textContent = 'Cabinet numbers not assigned';
-    if (btn) { btn.textContent = '✚ Turn On Cabinet Numbers'; btn.style.borderColor = '#98d4e3'; btn.style.color = '#ffffff'; btn.style.background = '#2c3691'; }
+    if (btn) { btn.textContent = '✚ Turn On Cabinet Numbers'; btn.style.borderColor = 'var(--c-line-accent)'; btn.style.color = 'var(--c-text)'; btn.style.background = 'var(--c-surface)'; }
   }
 }
 
@@ -416,8 +416,8 @@ function assignMissingCabinets(queue, onComplete) {
 function askCabinetPreference() {
   const box = document.querySelector('.cabinet-box');
   box.innerHTML = `
-    <h2 style="font-family:'Raiders','Impact',sans-serif;font-size:17px;color:#ffffff;margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Assign cabinet numbers?</h2>
-    <p style="font-size:12px;color:#8fa3be;margin-bottom:20px;">Would you like to assign dipping cabinet numbers to your flavors? Cabinet numbers will appear next to each flavor name.</p>
+    <h2 style="font-family:var(--f-display);font-size:17px;color:var(--c-text);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.04em;">Assign cabinet numbers?</h2>
+    <p style="font-size:12px;color:var(--c-muted);margin-bottom:20px;">Would you like to assign dipping cabinet numbers to your flavors? Cabinet numbers will appear next to each flavor name.</p>
     <div style="display:flex;flex-direction:column;gap:12px;">
       <button class="cabinet-btn" style="font-size:15px;padding:16px 8px;" onclick="chooseCabinetPref(true)">Yes, assign cabinets</button>
       <button class="cabinet-btn" style="font-size:15px;padding:16px 8px;" onclick="chooseCabinetPref(false)">No thanks</button>
@@ -519,10 +519,10 @@ function showUndoToast(msg, undoFn) {
   if (!t) {
     t = document.createElement('div');
     t.id = 'undoToast';
-    t.style.cssText = 'position:fixed;bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);background:#1a2f52;border:1.5px solid #4a7ab5;color:#c5d8f0;padding:12px 18px;border-radius:8px;display:flex;align-items:center;gap:14px;z-index:260;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
+    t.style.cssText = 'position:fixed;bottom:calc(74px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%);background:var(--c-deep-4);border:1.5px solid var(--c-line-strong);color:var(--c-text-soft);padding:12px 18px;border-radius:8px;display:flex;align-items:center;gap:14px;z-index:260;font-size:14px;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
     document.body.appendChild(t);
   }
-  t.innerHTML = `<span>${msg}</span><button onclick="window._undoToastHandler && window._undoToastHandler()" style="background:#d72627;border:none;color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;">Undo</button>`;
+  t.innerHTML = `<span>${msg}</span><button onclick="window._undoToastHandler && window._undoToastHandler()" style="background:var(--c-red);border:none;color:#fff;padding:6px 14px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;">Undo</button>`;
   t.style.display = 'flex';
   if (_undoToastTimer) clearTimeout(_undoToastTimer);
   _undoToastTimer = setTimeout(hideUndoToast, UNDO_TOAST_MS);
@@ -560,7 +560,7 @@ function renderPicker() {
   if (!items.length) {
     const e = document.createElement('div');
     e.className = 'picker-empty';
-    e.style.cssText = 'padding:1rem;font-size:12px;color:#4a6a90;text-align:center;';
+    e.style.cssText = 'padding:1rem;font-size:12px;color:var(--c-dim);text-align:center;';
     e.textContent = q ? 'No matches found' : 'Roster is empty';
     list.appendChild(e);
     return;

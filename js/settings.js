@@ -261,7 +261,7 @@ function _renderPricingModalBody() {
   const unpriced = _unpricedOnHandFlavors();
   if (unpriced.length) {
     const warn = document.createElement('div');
-    warn.style.cssText = 'padding:8px 12px;border-radius:8px;background:rgba(240,165,0,0.12);border:1px solid #f0a500;color:#f0a500;font-size:12px;margin-bottom:10px;';
+    warn.style.cssText = 'padding:8px 12px;border-radius:8px;background:rgba(240,165,0,0.12);border:1px solid var(--c-warn-text);color:var(--c-warn-text);font-size:12px;margin-bottom:10px;';
     warn.textContent = `⚠ No price on the corporate sheet or this store for: ${unpriced.join(', ')} — these are valued at $0 until priced below.`;
     body.appendChild(warn);
   }
@@ -370,16 +370,17 @@ function _settingsGroup(key, title, badgeText) {
 }
 
 // ── Theme (per device) ───────────────────────────────────────────────────────
-// Saved on this device only (localStorage), not the store doc. A device that
-// never picked one falls back to the store's old shared setting, so nobody's
-// screen changes on upgrade, then to dark.
-const _THEME_KEY = 'car_theme';
+// Saved on this device only (localStorage), not the store doc. 'parlor' is the
+// Handel's-branded light look and the default; 'dark' is the original navy look.
+// A new key on purpose: the old 'car_theme' dark/light choice predates Parlor,
+// so every device starts on the new look and can switch back here.
+// index.html's inline head script reads the same key before first paint.
+const _THEME_KEY = 'car_look';
 function getDeviceTheme() {
   try {
-    const t = localStorage.getItem(_THEME_KEY);
-    if (t === 'dark' || t === 'light') return t;
+    if (localStorage.getItem(_THEME_KEY) === 'dark') return 'dark';
   } catch (e) {}
-  return (typeof _storeSettings !== 'undefined' && _storeSettings && _storeSettings.theme) || 'dark';
+  return 'parlor';
 }
 function setDeviceTheme(theme) {
   try { localStorage.setItem(_THEME_KEY, theme); } catch (e) {}
@@ -1027,10 +1028,10 @@ function renderSettingsPage() {
   const themeSelect = document.createElement('select');
   themeSelect.className = 'settings-input';
   themeSelect.style.width = 'auto';
-  ['dark', 'light'].forEach(v => {
+  ['parlor', 'dark'].forEach(v => {
     const opt = document.createElement('option');
     opt.value = v;
-    opt.textContent = v === 'dark' ? 'Dark' : 'Light';
+    opt.textContent = v === 'dark' ? 'Classic Dark' : 'Parlor (Handel\'s)';
     if (getDeviceTheme() === v) opt.selected = true;
     themeSelect.appendChild(opt);
   });
@@ -1039,20 +1040,18 @@ function renderSettingsPage() {
   prefSection.appendChild(themeRow);
   const themeNote = document.createElement('div');
   themeNote.className = 'settings-note';
-  themeNote.textContent = 'Only changes this device. Applies to the Admin, Novelties, and Inventory pages — production and dashboard screens stay dark for now.';
+  themeNote.textContent = 'Only changes this device.';
   prefSection.appendChild(themeNote);
   groups.prefs.body.appendChild(prefSection);
 
   _applyNewPagesTheme(getDeviceTheme());
 }
 
-// Toggles the light/dark CSS-variable scope on the new-page tab panels only
-// (see .tab-panel.theme-light in index.html) — the rest of the app is unaffected.
+// Switches the whole app's color tokens (see :root / [data-theme="dark"] in index.html).
 function _applyNewPagesTheme(theme) {
-  ['tabPanelSettings', 'tabPanelNovelties', 'tabPanelInventory'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('theme-light', theme === 'light');
-  });
+  document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'parlor';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#2c3691' : '#FBF6E3';
 }
 
 // No ambiguous-looking characters (0/O, 1/l/I) — this gets read aloud or
@@ -1166,7 +1165,7 @@ function _renderCreateAccountForm(container) {
   updateStoresVisibility();
 
   const errEl = document.createElement('div');
-  errEl.style.cssText = 'color:#d72627;font-size:12px;min-height:16px;';
+  errEl.style.cssText = 'color:var(--c-red-text);font-size:12px;min-height:16px;';
   formFields.appendChild(errEl);
 
   const submitBtn = document.createElement('button');
@@ -1192,8 +1191,8 @@ function _renderCreateAccountForm(container) {
       await createStoreOwnerAccount(email, password, role, stores);
 
       formFields.style.display = 'none';
-      resultEl.style.cssText = 'display:block;padding:10px 12px;border-radius:8px;background:rgba(34,160,90,0.12);border:1px solid #1e5c33;font-size:12px;';
-      resultEl.innerHTML = `<div style="font-weight:700;color:#22a05a;margin-bottom:4px;">✓ Account created</div><div>Share these with the store owner — this won't be shown again:</div><div style="margin-top:6px;padding:8px;border-radius:6px;background:rgba(0,0,0,0.25);font-family:monospace;font-size:12px;word-break:break-all;">Email: ${email}<br>Password: ${password}</div>`;
+      resultEl.style.cssText = 'display:block;padding:10px 12px;border-radius:8px;background:rgba(34,160,90,0.12);border:1px solid var(--c-ok-line);font-size:12px;';
+      resultEl.innerHTML = `<div style="font-weight:700;color:var(--c-ok-text);margin-bottom:4px;">✓ Account created</div><div>Share these with the store owner — this won't be shown again:</div><div style="margin-top:6px;padding:8px;border-radius:6px;background:rgba(0,0,0,0.25);font-family:monospace;font-size:12px;word-break:break-all;">Email: ${email}<br>Password: ${password}</div>`;
       const doneBtn = document.createElement('button');
       doneBtn.className = 'btn';
       doneBtn.style.cssText = 'margin-top:8px;font-size:12px;padding:6px 12px;';
@@ -1304,7 +1303,7 @@ async function _loadMembersIntoSettings(container) {
       // as any account whose store assignment hasn't been set up yet.
       const deleteBtn = document.createElement('button');
       deleteBtn.className = 'btn';
-      deleteBtn.style.cssText = 'font-size:11px;padding:6px 10px;color:#ff8080;border-color:#d72627;';
+      deleteBtn.style.cssText = 'font-size:11px;padding:6px 10px;color:var(--c-danger-text);border-color:var(--c-red);';
       deleteBtn.textContent = '🗑 Delete';
       if (isSelf) {
         deleteBtn.disabled = true;

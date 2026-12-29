@@ -466,11 +466,11 @@ function relativeTime(ts) {
 //   null/undefined → muted blue (safe fallback)
 // Pure — no side effects. Used for colorizing sync timestamps in UI.
 function _syncAgeColor(ts) {
-  if (!ts) return '#5a7a9a';
+  if (!ts) return 'var(--c-dim)';
   const ageMs = Date.now() - ts;
-  if (ageMs > 4 * 60 * 60 * 1000) return '#ff8080'; // > 4h — alert
-  if (ageMs > 1 * 60 * 60 * 1000) return '#f0a500'; // 1–4h — warning
-  return '#5a7a9a'; // < 1h — normal
+  if (ageMs > 4 * 60 * 60 * 1000) return 'var(--c-danger-text)'; // > 4h — alert
+  if (ageMs > 1 * 60 * 60 * 1000) return 'var(--c-warn-text)'; // 1–4h — warning
+  return 'var(--c-dim)'; // < 1h — normal
 }
 
 // Non-corporate accounts only ever see/select the store(s) in their own member doc
@@ -601,7 +601,7 @@ async function showStorePicker(skipWelcomeBack = false) {
     closeBtn.id = 'storeOverlayClose';
     closeBtn.textContent = '× Not now';
     closeBtn.title = 'Close store picker';
-    closeBtn.style.cssText = 'position:absolute;top:16px;right:16px;background:none;border:none;color:#8fa3be;font-size:14px;cursor:pointer;padding:8px 12px;border-radius:6px;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+    closeBtn.style.cssText = 'position:absolute;top:16px;right:16px;background:none;border:none;color:var(--c-muted);font-size:14px;cursor:pointer;padding:8px 12px;border-radius:6px;font-family:var(--f-body);touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
     closeBtn.onclick = () => { document.getElementById('storeOverlay').classList.remove('open'); };
     document.getElementById('storeOverlay').appendChild(closeBtn);
   }
@@ -609,7 +609,7 @@ async function showStorePicker(skipWelcomeBack = false) {
   let stores = window.getOrgStores();
   if (!stores.length) {
     const loadingEl = document.createElement('div');
-    loadingEl.style.cssText = 'text-align:center;color:#8fa3be;font-size:14px;font-family:\'Arial Narrow\',Arial,sans-serif;padding:20px 0;';
+    loadingEl.style.cssText = 'text-align:center;color:var(--c-muted);font-size:14px;font-family:var(--f-body);padding:20px 0;';
     loadingEl.textContent = '⏳ Loading stores…';
     list.appendChild(loadingEl);
     stores = await loadOrgStores();
@@ -623,7 +623,7 @@ async function showStorePicker(skipWelcomeBack = false) {
     } else {
       // Org has stores, but this account isn't assigned to any of them yet.
       const p = document.createElement('p');
-      p.style.cssText = 'color:#98d4e3;font-size:13px;line-height:1.6;text-align:center;margin-bottom:20px;';
+      p.style.cssText = 'color:var(--c-accent-text);font-size:13px;line-height:1.6;text-align:center;margin-bottom:20px;';
       p.textContent = "This account isn't assigned to any store yet. Ask your manager or corporate admin to grant access.";
       list.appendChild(p);
       const signOutBtn = document.createElement('button');
@@ -650,24 +650,24 @@ function _renderWelcomeBack(list, savedId, savedLabel) {
   wrap.style.cssText = 'text-align:center;padding:8px 0;';
 
   const greeting = document.createElement('div');
-  greeting.style.cssText = 'font-size:11px;color:#98d4e3;font-family:"Arial Narrow",Arial,sans-serif;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;';
+  greeting.style.cssText = 'font-size:11px;color:var(--c-accent-text);font-family:var(--f-body);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:10px;';
   greeting.textContent = 'Welcome back';
   wrap.appendChild(greeting);
 
   const storeName = document.createElement('div');
-  storeName.style.cssText = 'font-size:24px;font-weight:700;color:#ffffff;margin-bottom:28px;font-family:"Tw Cen MT","Century Gothic",Arial,sans-serif;';
+  storeName.style.cssText = 'font-size:24px;font-weight:700;color:var(--c-text);margin-bottom:28px;font-family:var(--f-display);font-size:32px;font-weight:400;letter-spacing:0.02em;';
   storeName.textContent = savedLabel;
   wrap.appendChild(storeName);
 
   const continueBtn = document.createElement('button');
   continueBtn.className = 'store-btn';
-  continueBtn.style.cssText = 'text-align:center;background:#0f4a2a;border-color:#98d4e3;font-size:17px;padding:20px 24px;letter-spacing:0.04em;';
+  continueBtn.style.cssText = 'text-align:center;background:var(--c-ok-bg);border-color:var(--c-line-accent);font-size:17px;padding:20px 24px;letter-spacing:0.04em;';
   continueBtn.textContent = 'Continue →';
   continueBtn.onclick = () => selectStore(savedId);
   wrap.appendChild(continueBtn);
 
   const switchBtn = document.createElement('button');
-  switchBtn.style.cssText = 'margin-top:14px;display:block;width:100%;padding:12px;background:transparent;border:none;color:#8fa3be;font-family:"Arial Narrow",Arial,sans-serif;font-size:13px;cursor:pointer;touch-action:manipulation;letter-spacing:0.04em;';
+  switchBtn.style.cssText = 'margin-top:14px;display:block;width:100%;padding:12px;background:transparent;border:none;color:var(--c-muted);font-family:var(--f-body);font-size:13px;cursor:pointer;touch-action:manipulation;letter-spacing:0.04em;';
   switchBtn.textContent = 'Switch Store';
   switchBtn.onclick = () => showStorePicker(true);
   wrap.appendChild(switchBtn);
@@ -682,7 +682,7 @@ function _renderWelcomeBack(list, savedId, savedLabel) {
 // Returns { nameInput } so callers can auto-focus if needed.
 function renderStoreForm(containerEl, opts) {
   const { submitLabel = '✓ Create Store', onSuccess, showRegion = false } = opts || {};
-  const INPUT_STYLE = 'width:100%;padding:14px 12px;border-radius:10px;border:1.5px solid #98d4e3;background:#1e2870;color:#ffffff;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;font-size:14px;';
+  const INPUT_STYLE = 'width:100%;padding:14px 12px;border-radius:10px;border:1.5px solid var(--c-line-accent);background:var(--c-bg);color:var(--c-text);font-family:var(--f-body);font-size:14px;';
 
   function toSlug(s) {
     return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -704,7 +704,7 @@ function renderStoreForm(containerEl, opts) {
   wrap.appendChild(idInput);
 
   const hint = document.createElement('p');
-  hint.style.cssText = 'font-size:11px;color:#8fa3be;font-family:\'Arial Narrow\',Arial,sans-serif;margin-top:-4px;';
+  hint.style.cssText = 'font-size:11px;color:var(--c-muted);font-family:var(--f-body);margin-top:-4px;';
   hint.textContent = 'Store ID: lowercase, numbers, hyphens only. Auto-filled from store name.';
   wrap.appendChild(hint);
 
@@ -724,12 +724,12 @@ function renderStoreForm(containerEl, opts) {
   }
 
   const errEl = document.createElement('div');
-  errEl.style.cssText = 'color:#d72627;font-size:12px;min-height:18px;font-family:\'Arial Narrow\',Arial,sans-serif;';
+  errEl.style.cssText = 'color:var(--c-red-text);font-size:12px;min-height:18px;font-family:var(--f-body);';
   wrap.appendChild(errEl);
 
   const submitBtn = document.createElement('button');
   submitBtn.className = 'store-btn';
-  submitBtn.style.cssText = 'background:#d72627;border-color:#d72627;color:#ffffff;text-align:center;';
+  submitBtn.style.cssText = 'background:var(--c-red);border-color:var(--c-red);color:#ffffff;text-align:center;';
   submitBtn.textContent = submitLabel;
   wrap.appendChild(submitBtn);
 
@@ -777,8 +777,8 @@ function showOrgSetupForm(listEl) {
   const orgId = window.getCurrentOrgId();
 
   const info = document.createElement('p');
-  info.style.cssText = 'font-size:13px;color:#98d4e3;line-height:1.5;text-align:center;font-family:\'Arial Narrow\',Arial,sans-serif;';
-  info.innerHTML = `No stores found for <strong style="color:#ffffff;">${_getOrgDisplayName()}</strong>.<br>Create your first store to get started.`;
+  info.style.cssText = 'font-size:13px;color:var(--c-accent-text);line-height:1.5;text-align:center;font-family:var(--f-body);';
+  info.innerHTML = `No stores found for <strong style="color:var(--c-text);">${_getOrgDisplayName()}</strong>.<br>Create your first store to get started.`;
   listEl.appendChild(info);
 
   const { nameInput } = renderStoreForm(listEl, {
@@ -792,20 +792,20 @@ function showOrgSetupForm(listEl) {
 // Only shown to CORPORATE_ADMIN. Reuses renderStoreForm() — no duplicate logic.
 function renderAddStoreSection(content) {
   const section = document.createElement('div');
-  section.style.cssText = 'border-top:1px solid #2e4a70;margin-top:16px;padding-top:20px;display:grid;gap:12px;';
+  section.style.cssText = 'border-top:1px solid var(--c-line);margin-top:16px;padding-top:20px;display:grid;gap:12px;';
 
   const heading = document.createElement('div');
-  heading.style.cssText = 'font-size:15px;color:#ffffff;font-weight:700;';
+  heading.style.cssText = 'font-size:15px;color:var(--c-text);font-weight:700;';
   heading.textContent = 'Add Another Store';
   section.appendChild(heading);
 
   const subtext = document.createElement('p');
-  subtext.style.cssText = 'font-size:12px;color:#98d4e3;';
+  subtext.style.cssText = 'font-size:12px;color:var(--c-accent-text);';
   subtext.textContent = `Adding to: ${_getOrgDisplayName()}`;
   section.appendChild(subtext);
 
   const successEl = document.createElement('div');
-  successEl.style.cssText = 'display:none;color:#4caf50;font-size:13px;font-family:\'Arial Narrow\',Arial,sans-serif;';
+  successEl.style.cssText = 'display:none;color:var(--c-ok-text);font-size:13px;font-family:var(--f-body);';
   section.appendChild(successEl);
 
   const formWrap = document.createElement('div');

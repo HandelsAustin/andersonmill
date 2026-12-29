@@ -751,7 +751,7 @@ function renderNoveltiesPage() {
   toolbar.style.marginBottom = '14px';
   toolbar.innerHTML = `
     <button class="btn btn-red" onclick="resetNoveltiesDay()">&#8635; Reset</button>
-    <button class="btn" onclick="printNovelties()">&#128438; Print</button>
+    <button class="btn" onclick="printNovelties()">&#128424; Print</button>
   `;
   content.appendChild(toolbar);
 
@@ -787,10 +787,10 @@ function renderNoveltiesPage() {
       table.innerHTML = NOVELTY_COLGROUP;
       const thead = document.createElement('thead');
       thead.innerHTML = `<tr>
-        <th style="text-align:left;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:'Arial Narrow',Arial,sans-serif;">Item</th>
-        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:'Arial Narrow',Arial,sans-serif;">Target</th>
-        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:'Arial Narrow',Arial,sans-serif;">On Hand</th>
-        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:'Arial Narrow',Arial,sans-serif;">To Make</th>
+        <th style="text-align:left;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:var(--f-body);">Item</th>
+        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:var(--f-body);">Target</th>
+        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:var(--f-body);">On Hand</th>
+        <th style="text-align:center;padding:6px 4px;color:var(--text-accent);font-size:10px;text-transform:uppercase;letter-spacing:0.06em;font-family:var(--f-body);">To Make</th>
         <th style="padding:6px 4px;"></th>
       </tr>`;
       table.appendChild(thead);
@@ -895,7 +895,7 @@ function renderNoveltiesPage() {
         const renderToMakeCell = () => {
           const need = _toMakeNovelty(item, entry);
           tdMake.textContent = need > 0 ? (isHurricane ? 'Fill' : _formatQty(need)) : '—';
-          tdMake.style.color = need > 0 ? '#f0a500' : '#22a05a';
+          tdMake.style.color = need > 0 ? 'var(--c-warn-text)' : 'var(--c-ok-text)';
           _updateNoveltiesSummary();
         };
         renderToMakeCell();
@@ -926,10 +926,10 @@ function renderNoveltiesPage() {
           wrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;gap:8px;';
           const label = document.createElement('span');
           label.textContent = `✓ ${entry.madeQty} made`;
-          label.style.cssText = 'font-size:12px;color:#22a05a;font-weight:600;font-family:\'Arial Narrow\',Arial,sans-serif;letter-spacing:0.04em;';
+          label.style.cssText = 'font-size:12px;color:var(--c-ok-text);font-weight:600;font-family:var(--f-body);letter-spacing:0.04em;';
           const undoBtn = document.createElement('button');
           undoBtn.textContent = 'Undo';
-          undoBtn.style.cssText = 'background:none;border:1px solid #4a6a8a;color:var(--text-muted);font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:36px;';
+          undoBtn.style.cssText = 'background:none;border:1px solid var(--c-line-strong);color:var(--text-muted);font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:36px;';
           undoBtn.onclick = () => undoNoveltyMade(item, entry);
           wrap.appendChild(label);
           wrap.appendChild(undoBtn);
@@ -961,7 +961,7 @@ function renderNoveltiesPage() {
 
   const doneFooter = document.createElement('div');
   doneFooter.id = 'noveltiesDoneFooter';
-  doneFooter.style.cssText = 'display:none;background:#0f4a2a;border:1.5px solid #98d4e3;border-radius:8px;padding:12px;margin-top:14px;';
+  doneFooter.style.cssText = 'display:none;background:var(--c-ok-bg);border:1.5px solid var(--c-line-accent);border-radius:8px;padding:12px;margin-top:14px;';
   doneFooter.innerHTML = '<button class="btn btn-green" onclick="showNoveltiesSummary()" style="width:100%;justify-content:center;font-size:14px;padding:13px;">&#10003; Done — Review &amp; Submit</button>';
   content.appendChild(doneFooter);
   checkNoveltiesComplete();
@@ -1005,10 +1005,10 @@ function showNoveltiesSummary() {
 
   const primaryRow = document.createElement('tr');
   const primaryL = document.createElement('td');
-  primaryL.style.cssText = 'padding:16px 8px 14px;font-size:13px;color:#22a05a;font-weight:700;border-bottom:1px solid rgba(34,160,90,0.25);';
+  primaryL.style.cssText = 'padding:16px 8px 14px;font-size:13px;color:var(--c-ok-text);font-weight:700;border-bottom:1px solid rgba(34,160,90,0.25);';
   primaryL.textContent = 'Total Items Made';
   const primaryV = document.createElement('td');
-  primaryV.style.cssText = 'padding:16px 8px 14px;text-align:right;font-size:32px;font-weight:700;color:#22a05a;letter-spacing:-0.02em;border-bottom:1px solid rgba(34,160,90,0.25);';
+  primaryV.style.cssText = 'padding:16px 8px 14px;text-align:right;font-size:32px;font-weight:700;color:var(--c-ok-text);letter-spacing:-0.02em;border-bottom:1px solid rgba(34,160,90,0.25);';
   primaryV.textContent = totalMade;
   primaryRow.appendChild(primaryL);
   primaryRow.appendChild(primaryV);

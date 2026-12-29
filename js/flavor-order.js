@@ -168,8 +168,8 @@ function renderFlavorOrderSection() {
     const qtyEl = document.createElement('div');
     qtyEl.style.cssText = 'font-size:12px;min-width:80px;';
     qtyEl.innerHTML = qty > 0
-      ? `<span style="color:#ff8080;font-weight:700;">Order ${_formatQty(qty)}</span>`
-      : `<span style="color:#22a05a;font-weight:700;">Stocked</span>`;
+      ? `<span style="color:var(--c-danger-text);font-weight:700;">Order ${_formatQty(qty)}</span>`
+      : `<span style="color:var(--c-ok-text);font-weight:700;">Stocked</span>`;
     row.appendChild(qtyEl);
 
     section.appendChild(row);

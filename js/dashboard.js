@@ -27,14 +27,14 @@ function calcStoreTrend(store) {
 function _renderTrendBadge(trend) {
   if (!trend) return null;
   const MAP = {
-    up:     { arrow: '↑', label: 'Trending up', color: '#22a05a', bg: 'rgba(34,160,90,0.12)',   border: '#1e4a30' },
-    down:   { arrow: '↓', label: 'Declining',   color: '#ff8080', bg: 'rgba(215,38,39,0.10)',   border: '#4a1a1a' },
-    stable: { arrow: '→', label: 'Stable',       color: '#8fa3be', bg: 'rgba(90,122,154,0.12)', border: '#2e4a70' },
+    up:     { arrow: '↑', label: 'Trending up', color: 'var(--c-ok-text)', bg: 'rgba(34,160,90,0.12)',   border: 'var(--c-ok-line)' },
+    down:   { arrow: '↓', label: 'Declining',   color: 'var(--c-danger-text)', bg: 'rgba(215,38,39,0.10)',   border: 'var(--c-danger-line)' },
+    stable: { arrow: '→', label: 'Stable',       color: 'var(--c-muted)', bg: 'rgba(90,122,154,0.12)', border: 'var(--c-line)' },
   };
   const { arrow, label, color, bg, border } = MAP[trend] || MAP.stable;
   const badge = document.createElement('span');
   badge.title = label;
-  badge.style.cssText = `display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:5px;background:${bg};border:1px solid ${border};font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;color:${color};white-space:nowrap;flex-shrink:0;`;
+  badge.style.cssText = `display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:5px;background:${bg};border:1px solid ${border};font-size:11px;font-family:var(--f-body);color:${color};white-space:nowrap;flex-shrink:0;`;
   badge.innerHTML = `<span style="font-size:12px;line-height:1;font-weight:700;">${arrow}</span><span>${label}</span>`;
   return badge;
 }
@@ -81,10 +81,10 @@ function _closeStoreDetail(anchorEl) {
 // The by field is optional — backward-compatible with pre-attribution events.
 function _activityLabel(ev) {
   const attr = ev.by
-    ? `<span style="color:#5a7a9a;font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;"> · by ${ev.by}</span>`
+    ? `<span style="color:var(--c-dim);font-size:11px;font-family:var(--f-body);"> · by ${ev.by}</span>`
     : '';
   const pending = ev.notSubmitted
-    ? `<span style="color:#f0a500;font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;"> · not submitted</span>`
+    ? `<span style="color:var(--c-warn-text);font-size:11px;font-family:var(--f-body);"> · not submitted</span>`
     : '';
   if (ev.type === 'run_completed') {
     const b = ev.buckets || 0;
@@ -196,12 +196,12 @@ async function loadStoreHistoryEvents(orgId, storeId, storeEvents) {
 function _renderStoreRegionDisplay(store, regionRow) {
   regionRow.innerHTML = '';
   const label = document.createElement('span');
-  label.style.cssText = 'font-size:11px;color:#8fa3be;font-family:\'Arial Narrow\',Arial,sans-serif;';
+  label.style.cssText = 'font-size:11px;color:var(--c-muted);font-family:var(--f-body);';
   label.textContent = store.region ? `Region: ${store.region}` : 'No region assigned';
   const editBtn = document.createElement('button');
   editBtn.textContent = '✎ Edit';
   editBtn.title = 'Edit region';
-  editBtn.style.cssText = 'background:none;border:none;color:#98d4e3;font-size:11px;cursor:pointer;padding:2px 4px;font-family:\'Arial Narrow\',Arial,sans-serif;';
+  editBtn.style.cssText = 'background:none;border:none;color:var(--c-accent-text);font-size:11px;cursor:pointer;padding:2px 4px;font-family:var(--f-body);';
   editBtn.onclick = () => _editStoreRegion(store, regionRow);
   regionRow.append(label, editBtn);
 }
@@ -214,10 +214,10 @@ function _editStoreRegion(store, regionRow) {
   input.placeholder = 'Region (e.g. Pacific Northwest)';
   input.setAttribute('list', 'storeRegionOptions');
   _ensureRegionDatalist(); // shared with renderStoreForm() (js/store-org.js) — see appHelpers.js
-  input.style.cssText = 'font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid #98d4e3;background:#1e2870;color:#ffffff;width:170px;';
+  input.style.cssText = 'font-size:12px;padding:5px 8px;border-radius:6px;border:1px solid var(--c-line-accent);background:var(--c-bg);color:var(--c-text);width:170px;';
   const saveBtn = document.createElement('button');
   saveBtn.textContent = '✓ Save';
-  saveBtn.style.cssText = 'background:none;border:1px solid #22a05a;color:#22a05a;font-size:11px;font-weight:700;cursor:pointer;padding:5px 8px;border-radius:5px;';
+  saveBtn.style.cssText = 'background:none;border:1px solid var(--c-ok-text);color:var(--c-ok-text);font-size:11px;font-weight:700;cursor:pointer;padding:5px 8px;border-radius:5px;';
   saveBtn.onclick = async () => {
     const region = input.value.trim();
     saveBtn.disabled = true;
@@ -237,7 +237,7 @@ function _editStoreRegion(store, regionRow) {
   };
   const cancelBtn = document.createElement('button');
   cancelBtn.textContent = 'Cancel';
-  cancelBtn.style.cssText = 'background:none;border:none;color:#8fa3be;font-size:11px;cursor:pointer;padding:5px 6px;';
+  cancelBtn.style.cssText = 'background:none;border:none;color:var(--c-muted);font-size:11px;cursor:pointer;padding:5px 6px;';
   cancelBtn.onclick = () => _renderStoreRegionDisplay(store, regionRow);
   regionRow.append(input, saveBtn, cancelBtn);
   setTimeout(() => input.focus(), 10);
@@ -254,14 +254,14 @@ function _buildStoreDetailPanel(store, anchorEl) {
   // Panel connects visually to anchor by overlapping its bottom border (margin-top: -1px)
   const panel = document.createElement('div');
   panel.dataset.storeDetailPanel = 'true';
-  panel.style.cssText = 'border:1px solid #2e4a70;border-top:none;border-radius:0 0 10px 10px;background:#111a45;padding:14px 16px 16px;margin-top:-1px;margin-bottom:2px;';
+  panel.style.cssText = 'border:1px solid var(--c-line);border-top:none;border-radius:0 0 10px 10px;background:var(--c-deep-5);padding:14px 16px 16px;margin-top:-1px;margin-bottom:2px;';
 
   // ── Header: store name + close button ──────────────────────────────────────
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px;';
 
   const titleBlock = document.createElement('div');
-  titleBlock.innerHTML = `<div style="font-size:15px;font-weight:700;color:#ffffff;">${_storeLabelFor(store)}</div><div style="font-size:10px;color:#5a7a9a;font-family:'Arial Narrow',Arial,sans-serif;margin-top:2px;letter-spacing:0.04em;">${store.id}</div>`;
+  titleBlock.innerHTML = `<div style="font-size:15px;font-weight:700;color:var(--c-text);">${_storeLabelFor(store)}</div><div style="font-size:10px;color:var(--c-dim);font-family:var(--f-body);margin-top:2px;letter-spacing:0.04em;">${store.id}</div>`;
   // Trend badge below name — only shown when ≥3 run_completed events exist
   const detailTrend = _renderTrendBadge(calcStoreTrend(store));
   if (detailTrend) {
@@ -279,7 +279,7 @@ function _buildStoreDetailPanel(store, anchorEl) {
 
   const closeBtn = document.createElement('button');
   closeBtn.textContent = '×';
-  closeBtn.style.cssText = 'background:none;border:none;color:#8fa3be;font-size:22px;line-height:1;cursor:pointer;padding:0;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:6px;';
+  closeBtn.style.cssText = 'background:none;border:none;color:var(--c-muted);font-size:22px;line-height:1;cursor:pointer;padding:0;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:6px;';
   closeBtn.title = 'Close';
   closeBtn.onclick = (e) => { e.stopPropagation(); _closeStoreDetail(anchorEl); };
 
@@ -289,22 +289,22 @@ function _buildStoreDetailPanel(store, anchorEl) {
 
   // ── Status row ─────────────────────────────────────────────────────────────
   const statusRow = document.createElement('div');
-  statusRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(255,255,255,0.04);border:1px solid #1e2b58;margin-bottom:14px;';
+  statusRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(255,255,255,0.04);border:1px solid var(--c-line);margin-bottom:14px;';
   const syncColor = _syncAgeColor(store.updatedAt);
-  statusRow.innerHTML = `<span style="font-size:8px;color:${isActive ? '#22a05a' : '#5a7a9a'};">●</span><span style="font-size:13px;color:${isActive ? '#c5d8f0' : '#8fa3be'};font-family:'Arial Narrow',Arial,sans-serif;">${isActive ? 'Active today' : 'No activity today'}</span><span style="font-size:11px;color:${syncColor};font-family:'Arial Narrow',Arial,sans-serif;margin-left:auto;">Last sync: ${relativeTime(store.updatedAt)}</span>`;
+  statusRow.innerHTML = `<span style="font-size:8px;color:${isActive ? 'var(--c-ok-text)' : 'var(--c-dim)'};">●</span><span style="font-size:13px;color:${isActive ? 'var(--c-text-soft)' : 'var(--c-muted)'};font-family:var(--f-body);">${isActive ? 'Active today' : 'No activity today'}</span><span style="font-size:11px;color:${syncColor};font-family:var(--f-body);margin-left:auto;">Last sync: ${relativeTime(store.updatedAt)}</span>`;
   panel.appendChild(statusRow);
 
   // ── Metrics row: production / flavors / shortages ───────────────────────────
   const metricsRow = document.createElement('div');
-  metricsRow.style.cssText = 'display:flex;gap:1px;margin-bottom:14px;border-radius:8px;overflow:hidden;border:1px solid #1e2b58;';
+  metricsRow.style.cssText = 'display:flex;gap:1px;margin-bottom:14px;border-radius:8px;overflow:hidden;border:1px solid var(--c-line);';
   [
     { label: 'Made Today',     value: buckets      || '—', warn: false },
     { label: 'Active Flavors', value: flavorCount  || '—', warn: false },
     { label: 'Shortages',      value: shortages    || '—', warn: shortages > 0 },
   ].forEach(({ label, value, warn }, i) => {
     const cell = document.createElement('div');
-    cell.style.cssText = `flex:1;padding:10px 8px;text-align:center;background:#162053;${i > 0 ? 'border-left:1px solid #1e2b58;' : ''}`;
-    cell.innerHTML = `<div style="font-size:18px;font-weight:700;color:${warn ? '#ff8080' : '#ffffff'};">${value}</div><div style="font-size:10px;color:#98d4e3;font-family:'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:0.04em;margin-top:4px;">${label}</div>`;
+    cell.style.cssText = `flex:1;padding:10px 8px;text-align:center;background:var(--c-surface-2);${i > 0 ? 'border-left:1px solid var(--c-line);' : ''}`;
+    cell.innerHTML = `<div style="font-size:18px;font-weight:700;color:${warn ? 'var(--c-danger-text)' : 'var(--c-text)'};">${value}</div><div style="font-size:10px;color:var(--c-accent-text);font-family:var(--f-body);text-transform:uppercase;letter-spacing:0.04em;margin-top:4px;">${label}</div>`;
     metricsRow.appendChild(cell);
   });
   panel.appendChild(metricsRow);
@@ -318,7 +318,7 @@ function _buildStoreDetailPanel(store, anchorEl) {
     activitySection.style.cssText = 'margin-bottom:14px;';
 
     const actHeading = document.createElement('div');
-    actHeading.style.cssText = 'font-size:10px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.08em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:6px;font-weight:700;';
+    actHeading.style.cssText = 'font-size:10px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--f-body);margin-bottom:6px;font-weight:700;';
     actHeading.textContent = 'Recent Activity';
     activitySection.appendChild(actHeading);
 
@@ -331,7 +331,7 @@ function _buildStoreDetailPanel(store, anchorEl) {
 
     if (!displayEvents.length) {
       const emptyAct = document.createElement('div');
-      emptyAct.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;padding:6px 0;';
+      emptyAct.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);padding:6px 0;';
       emptyAct.textContent = 'No production runs recorded yet.';
       activitySection.appendChild(emptyAct);
     } else {
@@ -339,14 +339,14 @@ function _buildStoreDetailPanel(store, anchorEl) {
       actList.style.cssText = 'display:grid;gap:4px;';
       displayEvents.forEach(ev => {
         const item = document.createElement('div');
-        item.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;background:#162053;border:1px solid #1e2b58;';
-        item.innerHTML = `<span style="font-size:8px;color:#98d4e3;flex-shrink:0;">●</span><span style="font-size:12px;color:#c5d8f0;flex:1;font-family:'Arial Narrow',Arial,sans-serif;">${_activityLabel(ev)}</span><span style="font-size:11px;color:#5a7a9a;font-family:'Arial Narrow',Arial,sans-serif;flex-shrink:0;white-space:nowrap;">${relativeTime(ev.at)}</span>`;
+        item.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:6px;background:var(--c-surface-2);border:1px solid var(--c-line);';
+        item.innerHTML = `<span style="font-size:8px;color:var(--c-accent-text);flex-shrink:0;">●</span><span style="font-size:12px;color:var(--c-text-soft);flex:1;font-family:var(--f-body);">${_activityLabel(ev)}</span><span style="font-size:11px;color:var(--c-dim);font-family:var(--f-body);flex-shrink:0;white-space:nowrap;">${relativeTime(ev.at)}</span>`;
         actList.appendChild(item);
       });
       // If there are more than 5, hint that more exist
       if (baseEvents.length > 5) {
         const more = document.createElement('div');
-        more.style.cssText = 'font-size:11px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;padding:4px 12px;';
+        more.style.cssText = 'font-size:11px;color:var(--c-dim);font-family:var(--f-body);padding:4px 12px;';
         more.textContent = `+ ${baseEvents.length - 5} older entries`;
         actList.appendChild(more);
       }
@@ -361,7 +361,7 @@ function _buildStoreDetailPanel(store, anchorEl) {
     shortSection.style.cssText = 'margin-bottom:14px;';
 
     const shortHeading = document.createElement('div');
-    shortHeading.style.cssText = 'font-size:10px;color:#ff8080;text-transform:uppercase;letter-spacing:0.08em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:6px;font-weight:700;';
+    shortHeading.style.cssText = 'font-size:10px;color:var(--c-danger-text);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--f-body);margin-bottom:6px;font-weight:700;';
     shortHeading.textContent = `Flavors Short · ${shortFlavors.length}`;
     shortSection.appendChild(shortHeading);
 
@@ -370,8 +370,8 @@ function _buildStoreDetailPanel(store, anchorEl) {
     shortFlavors.forEach(f => {
       const needed = toMake(f);
       const item = document.createElement('div');
-      item.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:6px;background:rgba(215,38,39,0.08);border:1px solid #4a1a1a;';
-      item.innerHTML = `<span style="font-size:13px;color:#ffffff;">${f.name || '—'}</span><div style="display:flex;align-items:center;gap:12px;">${f.type ? `<span style="font-size:10px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;">${f.type}</span>` : ''}<span style="font-size:13px;font-weight:700;color:#ff8080;">−${needed} needed</span></div>`;
+      item.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:7px 12px;border-radius:6px;background:rgba(215,38,39,0.08);border:1px solid var(--c-danger-line);';
+      item.innerHTML = `<span style="font-size:13px;color:var(--c-text);">${f.name || '—'}</span><div style="display:flex;align-items:center;gap:12px;">${f.type ? `<span style="font-size:10px;color:var(--c-muted);font-family:var(--f-body);">${f.type}</span>` : ''}<span style="font-size:13px;font-weight:700;color:var(--c-danger-text);">−${needed} needed</span></div>`;
       shortList.appendChild(item);
     });
     shortSection.appendChild(shortList);
@@ -383,7 +383,7 @@ function _buildStoreDetailPanel(store, anchorEl) {
     const rosterSection = document.createElement('div');
 
     const rosterHeading = document.createElement('div');
-    rosterHeading.style.cssText = 'font-size:10px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.08em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:6px;font-weight:700;';
+    rosterHeading.style.cssText = 'font-size:10px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--f-body);margin-bottom:6px;font-weight:700;';
     rosterHeading.textContent = `Active Flavors · ${flavorCount}`;
     rosterSection.appendChild(rosterHeading);
 
@@ -396,19 +396,19 @@ function _buildStoreDetailPanel(store, anchorEl) {
     });
 
     [
-      { key: 'regular', label: 'Regular',   color: '#6ab0ff' },
-      { key: 'TD',      label: 'Tear Down',  color: '#ff7a7a' },
-      { key: 'WO',      label: 'Washout',  color: '#a8d8f0' },
+      { key: 'regular', label: 'Regular',   color: 'var(--c-info-text)' },
+      { key: 'TD',      label: 'Tear Down',  color: 'var(--c-danger-text)' },
+      { key: 'WO',      label: 'Washout',  color: 'var(--c-accent-text)' },
     ].filter(({ key }) => byType[key].length).forEach(({ key, label, color }) => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:flex-start;gap:8px;margin-bottom:4px;';
-      row.innerHTML = `<span style="font-size:10px;color:${color};font-family:'Arial Narrow',Arial,sans-serif;font-weight:700;min-width:58px;padding-top:1px;flex-shrink:0;">${label}</span><span style="font-size:12px;color:#c5d8f0;font-family:'Arial Narrow',Arial,sans-serif;line-height:1.5;">${byType[key].join(', ')}</span>`;
+      row.innerHTML = `<span style="font-size:10px;color:${color};font-family:var(--f-body);font-weight:700;min-width:58px;padding-top:1px;flex-shrink:0;">${label}</span><span style="font-size:12px;color:var(--c-text-soft);font-family:var(--f-body);line-height:1.5;">${byType[key].join(', ')}</span>`;
       rosterSection.appendChild(row);
     });
     panel.appendChild(rosterSection);
   } else {
     const empty = document.createElement('div');
-    empty.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;';
+    empty.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);';
     empty.textContent = 'No active flavors configured for this store.';
     panel.appendChild(empty);
   }
@@ -425,7 +425,7 @@ async function renderMultiStoreOverview(content) {
   section.style.cssText = 'margin-top:20px;';
 
   const loadingEl = document.createElement('div');
-  loadingEl.style.cssText = 'color:#8fa3be;font-size:13px;font-family:\'Arial Narrow\',Arial,sans-serif;padding:8px 0;';
+  loadingEl.style.cssText = 'color:var(--c-muted);font-size:13px;font-family:var(--f-body);padding:8px 0;';
   loadingEl.textContent = 'Loading store data…';
   section.appendChild(loadingEl);
 
@@ -459,7 +459,7 @@ async function renderMultiStoreOverview(content) {
 
   if (!stores.length) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'color:#8fa3be;font-size:13px;font-family:\'Arial Narrow\',Arial,sans-serif;';
+    empty.style.cssText = 'color:var(--c-muted);font-size:13px;font-family:var(--f-body);';
     empty.textContent = 'No stores found in this org.';
     section.appendChild(empty);
     return;
@@ -467,7 +467,7 @@ async function renderMultiStoreOverview(content) {
 
   // ── Store Overview heading ──
   const overviewHeading = document.createElement('div');
-  overviewHeading.style.cssText = 'font-size:11px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.1em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:12px;font-weight:700;';
+  overviewHeading.style.cssText = 'font-size:11px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.1em;font-family:var(--f-body);margin-bottom:12px;font-weight:700;';
   overviewHeading.textContent = 'Store Overview';
   section.appendChild(overviewHeading);
 
@@ -503,7 +503,7 @@ async function renderMultiStoreOverview(content) {
     const sorted = groups.sort((a, b) => a === 'Unassigned' ? 1 : b === 'Unassigned' ? -1 : a.localeCompare(b));
     const makeChip = (label, count, isActive) => {
       const chip = document.createElement('button');
-      chip.style.cssText = `padding:6px 12px;border-radius:20px;font-size:12px;font-family:'Arial Narrow',Arial,sans-serif;cursor:pointer;border:1px solid ${isActive ? '#98d4e3' : '#2e4a70'};background:${isActive ? '#2c3691' : '#162053'};color:${isActive ? '#ffffff' : '#8fa3be'};font-weight:${isActive ? '700' : '400'};`;
+      chip.style.cssText = `padding:6px 12px;border-radius:20px;font-size:12px;font-family:var(--f-body);cursor:pointer;border:1px solid ${isActive ? 'var(--c-line-accent)' : 'var(--c-line)'};background:${isActive ? 'var(--c-surface)' : 'var(--c-surface-2)'};color:${isActive ? 'var(--c-text)' : 'var(--c-muted)'};font-weight:${isActive ? '700' : '400'};`;
       chip.textContent = `${label} · ${count}`;
       chip.onclick = () => { _selectedRegion = (label === 'All Regions') ? null : label; _renderRegionChips(); _renderFiltered(); };
       regionChipsRow.appendChild(chip);
@@ -533,8 +533,8 @@ async function renderMultiStoreOverview(content) {
       { label: 'Buckets Made Today',value: totalBuckets   || '—',               warn: false },
     ].forEach(({ label, value, warn }) => {
       const chip = document.createElement('div');
-      chip.style.cssText = `flex:1;min-width:110px;padding:10px 14px;border-radius:10px;border:1px solid ${warn ? '#d72627' : '#2e4a70'};background:${warn ? 'rgba(215,38,39,0.12)' : '#162053'};`;
-      chip.innerHTML = `<div style="font-size:10px;color:#98d4e3;font-family:'Arial Narrow',Arial,sans-serif;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">${label}</div><div style="font-size:20px;font-weight:700;color:${warn ? '#ff8080' : '#ffffff'};">${value}</div>`;
+      chip.style.cssText = `flex:1;min-width:110px;padding:10px 14px;border-radius:10px;border:1px solid ${warn ? 'var(--c-red)' : 'var(--c-line)'};background:${warn ? 'rgba(215,38,39,0.12)' : 'var(--c-surface-2)'};`;
+      chip.innerHTML = `<div style="font-size:10px;color:var(--c-accent-text);font-family:var(--f-body);letter-spacing:0.06em;text-transform:uppercase;margin-bottom:6px;">${label}</div><div style="font-size:20px;font-weight:700;color:${warn ? 'var(--c-danger-text)' : 'var(--c-text)'};">${value}</div>`;
       chips.appendChild(chip);
     });
     filteredWrap.appendChild(chips);
@@ -551,7 +551,7 @@ async function renderMultiStoreOverview(content) {
       const lastActive  = relativeTime(store.updatedAt);
 
       const card = document.createElement('div');
-      card.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;border:1px solid ${isActive ? '#1e5c33' : '#2e4a70'};background:${isActive ? 'rgba(34,160,90,0.07)' : '#162053'};cursor:pointer;`;
+      card.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;border:1px solid ${isActive ? 'var(--c-ok-line)' : 'var(--c-line)'};background:${isActive ? 'rgba(34,160,90,0.07)' : 'var(--c-surface-2)'};cursor:pointer;`;
       card.title = 'Tap to view store details';
       card.onclick = () => showStoreDetail(store, card);
 
@@ -559,8 +559,8 @@ async function renderMultiStoreOverview(content) {
       const nameBlock = document.createElement('div');
       nameBlock.style.cssText = 'flex:1;min-width:140px;';
       const cardSyncColor = _syncAgeColor(store.updatedAt);
-      const regionTag = store.region ? `<span style="font-size:10px;color:#5a7a9a;font-family:'Arial Narrow',Arial,sans-serif;">· ${store.region}</span>` : '';
-      nameBlock.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:8px;color:${isActive ? '#22a05a' : '#5a7a9a'};">●</span><span style="font-size:14px;font-weight:700;color:#ffffff;">${_storeLabelFor(store)}</span><span style="font-size:10px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;">${isActive ? 'Active' : 'Inactive'}</span>${regionTag}</div><div style="font-size:11px;color:${cardSyncColor};margin-top:4px;font-family:'Arial Narrow',Arial,sans-serif;padding-left:16px;">last updated ${lastActive}</div>`;
+      const regionTag = store.region ? `<span style="font-size:10px;color:var(--c-dim);font-family:var(--f-body);">· ${store.region}</span>` : '';
+      nameBlock.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span style="font-size:8px;color:${isActive ? 'var(--c-ok-text)' : 'var(--c-dim)'};">●</span><span style="font-size:14px;font-weight:700;color:var(--c-text);">${_storeLabelFor(store)}</span><span style="font-size:10px;color:var(--c-muted);font-family:var(--f-body);">${isActive ? 'Active' : 'Inactive'}</span>${regionTag}</div><div style="font-size:11px;color:${cardSyncColor};margin-top:4px;font-family:var(--f-body);padding-left:16px;">last updated ${lastActive}</div>`;
       card.appendChild(nameBlock);
 
       // Right: metric pills + expand indicator
@@ -573,7 +573,7 @@ async function renderMultiStoreOverview(content) {
       ].forEach(({ label, value, warn }) => {
         const m = document.createElement('div');
         m.style.cssText = 'text-align:center;min-width:44px;';
-        m.innerHTML = `<div style="font-size:16px;font-weight:700;color:${warn ? '#ff8080' : '#c5d8f0'};">${value}</div><div style="font-size:10px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:0.04em;">${label}</div>`;
+        m.innerHTML = `<div style="font-size:16px;font-weight:700;color:${warn ? 'var(--c-danger-text)' : 'var(--c-text-soft)'};">${value}</div><div style="font-size:10px;color:var(--c-muted);font-family:var(--f-body);text-transform:uppercase;letter-spacing:0.04em;">${label}</div>`;
         metrics.appendChild(m);
       });
       // Trend badge — shown only when ≥3 run_completed events exist
@@ -582,7 +582,7 @@ async function renderMultiStoreOverview(content) {
       // Expand chevron
       const chevron = document.createElement('span');
       chevron.className = 'store-card-chevron';
-      chevron.style.cssText = 'font-size:16px;color:#5a7a9a;flex-shrink:0;padding-left:4px;transition:transform 0.15s;user-select:none;';
+      chevron.style.cssText = 'font-size:16px;color:var(--c-dim);flex-shrink:0;padding-left:4px;transition:transform 0.15s;user-select:none;';
       chevron.textContent = '›';
       metrics.appendChild(chevron);
       card.appendChild(metrics);
@@ -603,8 +603,8 @@ async function renderMultiStoreOverview(content) {
 
 function renderDashboardCard(title, value, note) {
   const card = document.createElement('div');
-  card.style.cssText = 'border:1px solid #2e4a70;border-radius:10px;padding:14px;background:#162053;';
-  card.innerHTML = `<div style="font-size:10px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.08em;font-family:'Arial Narrow',Arial,sans-serif;margin-bottom:6px;">${title}</div><div style="font-size:15px;color:#ffffff;font-weight:700;word-break:break-word;overflow-wrap:anywhere;">${value}</div>${note ? `<div style="margin-top:6px;color:#8fa3be;font-size:11px;font-family:'Arial Narrow',Arial,sans-serif;">${note}</div>` : ''}`;
+  card.style.cssText = 'border:1px solid var(--c-line);border-radius:10px;padding:14px;background:var(--c-surface-2);';
+  card.innerHTML = `<div style="font-size:10px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--f-body);margin-bottom:6px;">${title}</div><div style="font-size:15px;color:var(--c-text);font-weight:700;word-break:break-word;overflow-wrap:anywhere;">${value}</div>${note ? `<div style="margin-top:6px;color:var(--c-muted);font-size:11px;font-family:var(--f-body);">${note}</div>` : ''}`;
   return card;
 }
 
@@ -625,16 +625,16 @@ function renderTopFlavors(content, stores) {
   });
 
   const section = document.createElement('div');
-  section.style.cssText = 'border-top:1px solid #2e4a70;margin-top:16px;padding-top:16px;';
+  section.style.cssText = 'border-top:1px solid var(--c-line);margin-top:16px;padding-top:16px;';
 
   const heading = document.createElement('div');
-  heading.style.cssText = 'font-size:11px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.1em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:10px;font-weight:700;';
+  heading.style.cssText = 'font-size:11px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.1em;font-family:var(--f-body);margin-bottom:10px;font-weight:700;';
   heading.textContent = 'Top Flavors — Last 30 Days';
   section.appendChild(heading);
 
   if (!hasData) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;padding:4px 0;';
+    empty.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);padding:4px 0;';
     empty.textContent = 'Flavor tracking begins with the next completed run.';
     section.appendChild(empty);
     content.appendChild(section);
@@ -647,8 +647,8 @@ function renderTopFlavors(content, stores) {
   list.style.cssText = 'display:grid;gap:6px;';
   sorted.forEach(([name, count], i) => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:#162053;border:1px solid #2e4a70;';
-    row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">${medals[i]}</span><span style="flex:1;font-size:13px;color:#ffffff;font-weight:600;">${name}</span><span style="font-size:12px;color:#98d4e3;font-family:'Arial Narrow',Arial,sans-serif;white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
+    row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;background:var(--c-surface-2);border:1px solid var(--c-line);';
+    row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">${medals[i]}</span><span style="flex:1;font-size:13px;color:var(--c-text);font-weight:600;">${name}</span><span style="font-size:12px;color:var(--c-accent-text);font-family:var(--f-body);white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
     list.appendChild(row);
   });
   section.appendChild(list);
@@ -675,13 +675,13 @@ function showCorporateDashboard() {
 
   // Slim info bar: org name + signed-in user + role pill
   const infoBar = document.createElement('div');
-  infoBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid #2e4a70;border-radius:8px;margin-bottom:14px;';
+  infoBar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid var(--c-line);border-radius:8px;margin-bottom:14px;';
   infoBar.innerHTML = `
     <div style="min-width:0;flex:1;">
-      <div style="font-size:12px;font-weight:700;color:#ffffff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${orgName}</div>
-      <div style="font-size:11px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;margin-top:2px;overflow-wrap:anywhere;word-break:break-word;">${userEmail}</div>
+      <div style="font-size:12px;font-weight:700;color:var(--c-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${orgName}</div>
+      <div style="font-size:11px;color:var(--c-muted);font-family:var(--f-body);margin-top:2px;overflow-wrap:anywhere;word-break:break-word;">${userEmail}</div>
     </div>
-    <span style="font-size:10px;padding:3px 9px;border-radius:10px;background:#2c3691;border:1px solid #98d4e3;color:#98d4e3;font-family:'Arial Narrow',Arial,sans-serif;text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap;flex-shrink:0;">${userRole.replace(/_/g, ' ')}</span>
+    <span style="font-size:10px;padding:3px 9px;border-radius:10px;background:var(--c-surface);border:1px solid var(--c-line-accent);color:var(--c-accent-text);font-family:var(--f-body);text-transform:uppercase;letter-spacing:0.06em;white-space:nowrap;flex-shrink:0;">${userRole.replace(/_/g, ' ')}</span>
   `;
   content.appendChild(infoBar);
 
@@ -727,10 +727,10 @@ function _renderMgrSection(title, noTopBorder) {
   const section = document.createElement('div');
   section.style.cssText = noTopBorder
     ? 'margin-top:14px;'
-    : 'margin-top:16px;padding-top:16px;border-top:1px solid #2e4a70;';
+    : 'margin-top:16px;padding-top:16px;border-top:1px solid var(--c-line);';
   if (title) {
     const h = document.createElement('div');
-    h.style.cssText = 'font-size:11px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.1em;font-family:\'Arial Narrow\',Arial,sans-serif;margin-bottom:10px;font-weight:700;';
+    h.style.cssText = 'font-size:11px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.1em;font-family:var(--f-body);margin-bottom:10px;font-weight:700;';
     h.textContent = title;
     section.appendChild(h);
   }
@@ -744,8 +744,8 @@ function _renderProductionGrid(metrics, columns = 2) {
   grid.style.cssText = `display:grid;grid-template-columns:repeat(${columns},1fr);gap:8px;`;
   metrics.forEach(({ label, value }) => {
     const cell = document.createElement('div');
-    cell.style.cssText = 'background:#162053;border:1px solid #2e4a70;border-radius:8px;padding:12px 4px;text-align:center;';
-    cell.innerHTML = `<div style="font-size:${columns > 2 ? 20 : 26}px;font-weight:700;color:#ffffff;line-height:1;">${value}</div><div style="font-size:10px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.06em;font-family:'Arial Narrow',Arial,sans-serif;margin-top:5px;">${label}</div>`;
+    cell.style.cssText = 'background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:8px;padding:12px 4px;text-align:center;';
+    cell.innerHTML = `<div style="font-size:${columns > 2 ? 20 : 26}px;font-weight:700;color:var(--c-text);line-height:1;">${value}</div><div style="font-size:10px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.06em;font-family:var(--f-body);margin-top:5px;">${label}</div>`;
     grid.appendChild(cell);
   });
   return grid;
@@ -872,7 +872,7 @@ function showManagerDashboard() {
   // ── Store header ──────────────────────────────────────────────────────────
   const hdr = document.createElement('div');
   hdr.style.cssText = 'margin-bottom:4px;';
-  hdr.innerHTML = `<div style="font-size:17px;font-weight:700;color:#ffffff;">${storeLabel}</div><div style="font-size:11px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;margin-top:3px;">${lastRunAt ? 'Last production ' + relativeTime(lastRunAt) : 'No production runs recorded yet'}</div>`;
+  hdr.innerHTML = `<div style="font-size:17px;font-weight:700;color:var(--c-text);">${storeLabel}</div><div style="font-size:11px;color:var(--c-muted);font-family:var(--f-body);margin-top:3px;">${lastRunAt ? 'Last production ' + relativeTime(lastRunAt) : 'No production runs recorded yet'}</div>`;
   content.appendChild(hdr);
 
   // ── Current Inventory Value ───────────────────────────────────────────────
@@ -893,17 +893,17 @@ function showManagerDashboard() {
   const civTotal = civOrderValue + civIceCreamValue + civMiscValue;
   const civSection = _renderMgrSection('Current Inventory Value', true);
   const civHeadline = document.createElement('div');
-  civHeadline.style.cssText = 'font-size:26px;font-weight:700;color:#ffffff;';
+  civHeadline.style.cssText = 'font-size:26px;font-weight:700;color:var(--c-text);';
   civHeadline.textContent = `$${civTotal.toFixed(2)}`;
   civSection.appendChild(civHeadline);
   const civBreakdown = document.createElement('div');
-  civBreakdown.style.cssText = 'font-size:11px;color:#8fa3be;font-family:\'Arial Narrow\',Arial,sans-serif;margin-top:4px;';
+  civBreakdown.style.cssText = 'font-size:11px;color:var(--c-muted);font-family:var(--f-body);margin-top:4px;';
   civBreakdown.innerHTML = `Order list: $${civOrderValue.toFixed(2)} &nbsp;·&nbsp; Ice Cream (last run): $${civIceCreamValue.toFixed(2)} &nbsp;·&nbsp; Misc items: $${civMiscValue.toFixed(2)}`;
   civSection.appendChild(civBreakdown);
   const civUnpriced = typeof _unpricedOnHandFlavors === 'function' ? _unpricedOnHandFlavors() : [];
   if (civUnpriced.length) {
     const civWarn = document.createElement('div');
-    civWarn.style.cssText = 'font-size:11px;color:#f0a500;font-family:\'Arial Narrow\',Arial,sans-serif;margin-top:4px;';
+    civWarn.style.cssText = 'font-size:11px;color:var(--c-warn-text);font-family:var(--f-body);margin-top:4px;';
     civWarn.textContent = `⚠ No price set for: ${civUnpriced.join(', ')} — set in Admin → Ice Cream Pricing.`;
     civSection.appendChild(civWarn);
   }
@@ -937,18 +937,18 @@ function showManagerDashboard() {
   const trendSection = _renderMgrSection('Production Trend · 7 Days');
   if (trendPct !== null) {
     const TMAP = {
-      up:   { arrow: '↑', color: '#22a05a', pre: '+' },
-      down: { arrow: '↓', color: '#ff8080', pre: '' },
-      flat: { arrow: '→', color: '#8fa3be', pre: '' },
+      up:   { arrow: '↑', color: 'var(--c-ok-text)', pre: '+' },
+      down: { arrow: '↓', color: 'var(--c-danger-text)', pre: '' },
+      flat: { arrow: '→', color: 'var(--c-muted)', pre: '' },
     };
     const t = TMAP[trendDir];
     const tel = document.createElement('div');
-    tel.style.cssText = `display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:#162053;border:1px solid #2e4a70;`;
-    tel.innerHTML = `<span style="font-size:28px;color:${t.color};font-weight:700;line-height:1;flex-shrink:0;">${t.arrow}</span><div><div style="font-size:17px;font-weight:700;color:${t.color};">${t.pre}${trendPct}% vs prior 7 days</div><div style="font-size:11px;color:#5a7a9a;font-family:'Arial Narrow',Arial,sans-serif;margin-top:2px;">Based on recent run history</div></div>`;
+    tel.style.cssText = `display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;background:var(--c-surface-2);border:1px solid var(--c-line);`;
+    tel.innerHTML = `<span style="font-size:28px;color:${t.color};font-weight:700;line-height:1;flex-shrink:0;">${t.arrow}</span><div><div style="font-size:17px;font-weight:700;color:${t.color};">${t.pre}${trendPct}% vs prior 7 days</div><div style="font-size:11px;color:var(--c-dim);font-family:var(--f-body);margin-top:2px;">Based on recent run history</div></div>`;
     trendSection.appendChild(tel);
   } else {
     const noTrend = document.createElement('div');
-    noTrend.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;';
+    noTrend.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);';
     noTrend.textContent = 'Requires 2 weeks of run history.';
     trendSection.appendChild(noTrend);
   }
@@ -958,15 +958,15 @@ function showManagerDashboard() {
   const topSection = _renderMgrSection('Top Flavors — Last 30 Days');
   if (!top3.length) {
     const nfl = document.createElement('div');
-    nfl.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;';
+    nfl.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);';
     nfl.textContent = 'Flavor tracking begins with the next completed run.';
     topSection.appendChild(nfl);
   } else {
     const medals = ['🥇', '🥈', '🥉'];
     top3.forEach(([name, count], i) => {
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;background:#162053;border:1px solid #2e4a70;margin-bottom:5px;';
-      row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">${medals[i]}</span><span style="flex:1;font-size:13px;color:#ffffff;font-weight:600;">${name}</span><span style="font-size:12px;color:#98d4e3;font-family:'Arial Narrow',Arial,sans-serif;white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;background:var(--c-surface-2);border:1px solid var(--c-line);margin-bottom:5px;';
+      row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">${medals[i]}</span><span style="flex:1;font-size:13px;color:var(--c-text);font-weight:600;">${name}</span><span style="font-size:12px;color:var(--c-accent-text);font-family:var(--f-body);white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
       topSection.appendChild(row);
     });
   }
@@ -978,7 +978,7 @@ function showManagerDashboard() {
   const botSection = _renderMgrSection('Bottom Flavors — Last 30 Days');
   if (!bottom3.length) {
     const nfl = document.createElement('div');
-    nfl.style.cssText = 'font-size:12px;color:#5a7a9a;font-family:\'Arial Narrow\',Arial,sans-serif;';
+    nfl.style.cssText = 'font-size:12px;color:var(--c-dim);font-family:var(--f-body);';
     nfl.textContent = flavorsSorted.length > 3
       ? 'Flavor tracking begins with the next completed run.'
       : 'Needs more than 3 distinct flavors tracked to show a meaningful bottom list.';
@@ -986,8 +986,8 @@ function showManagerDashboard() {
   } else {
     bottom3.forEach(([name, count]) => {
       const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;background:#162053;border:1px solid #2e4a70;margin-bottom:5px;';
-      row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">🔻</span><span style="flex:1;font-size:13px;color:#c5d8f0;">${name}</span><span style="font-size:12px;color:#8fa3be;font-family:'Arial Narrow',Arial,sans-serif;white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
+      row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:7px;background:var(--c-surface-2);border:1px solid var(--c-line);margin-bottom:5px;';
+      row.innerHTML = `<span style="font-size:16px;flex-shrink:0;">🔻</span><span style="flex:1;font-size:13px;color:var(--c-text-soft);">${name}</span><span style="font-size:12px;color:var(--c-muted);font-family:var(--f-body);white-space:nowrap;">${count} bucket${count !== 1 ? 's' : ''}</span>`;
       botSection.appendChild(row);
     });
   }
@@ -997,15 +997,15 @@ function showManagerDashboard() {
   const statusSection = _renderMgrSection('Store Status');
   const isOnline = navigator.onLine;
   const statusRows = [
-    { dot: isOnline ? '#22a05a' : '#f0a500', label: isOnline ? 'Online' : 'Offline — using local data', sub: _lastSyncAt ? 'Last sync ' + relativeTime(_lastSyncAt) : null },
+    { dot: isOnline ? 'var(--c-ok-text)' : 'var(--c-warn-text)', label: isOnline ? 'Online' : 'Offline — using local data', sub: _lastSyncAt ? 'Last sync ' + relativeTime(_lastSyncAt) : null },
   ];
-  if (lastRunAt) statusRows.push({ dot: '#98d4e3', label: 'Last production ' + relativeTime(lastRunAt), sub: null });
+  if (lastRunAt) statusRows.push({ dot: 'var(--c-accent-text)', label: 'Last production ' + relativeTime(lastRunAt), sub: null });
   const sList = document.createElement('div');
   sList.style.cssText = 'display:grid;gap:5px;';
   statusRows.forEach(({ dot, label, sub }) => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(255,255,255,0.03);border:1px solid #2e4a70;';
-    row.innerHTML = `<span style="font-size:8px;color:${dot};flex-shrink:0;margin-top:4px;">&#9679;</span><div><div style="font-size:13px;color:#c5d8f0;font-family:'Arial Narrow',Arial,sans-serif;">${label}</div>${sub ? `<div style="font-size:11px;color:#5a7a9a;font-family:'Arial Narrow',Arial,sans-serif;margin-top:1px;">${sub}</div>` : ''}</div>`;
+    row.style.cssText = 'display:flex;align-items:flex-start;gap:8px;padding:8px 12px;border-radius:7px;background:rgba(255,255,255,0.03);border:1px solid var(--c-line);';
+    row.innerHTML = `<span style="font-size:8px;color:${dot};flex-shrink:0;margin-top:4px;">&#9679;</span><div><div style="font-size:13px;color:var(--c-text-soft);font-family:var(--f-body);">${label}</div>${sub ? `<div style="font-size:11px;color:var(--c-dim);font-family:var(--f-body);margin-top:1px;">${sub}</div>` : ''}</div>`;
     sList.appendChild(row);
   });
   statusSection.appendChild(sList);

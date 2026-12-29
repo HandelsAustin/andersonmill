@@ -5,7 +5,7 @@
  * To deploy a new app version that busts the old cache, bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = 'v38';
+const CACHE_VERSION = 'v39';
 const CACHE_NAME    = `count-and-run-${CACHE_VERSION}`;
 
 // App shell — precached on SW install; served from cache immediately on all subsequent loads.
@@ -31,6 +31,9 @@ const APP_SHELL = [
   '/js/flavor-order.js',
   '/js/temps.js',
   '/js/app-core.js',
+  '/fonts/bebas-neue.woff2',
+  '/fonts/archivo.woff2',
+  '/fonts/figtree.woff2',
 ];
 
 // Firebase CDN modules — cached on first network fetch, served from cache offline.

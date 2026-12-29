@@ -44,7 +44,7 @@ function buildRow(f, runIndex, runTotal) {
 
   // Category — only shown in run mode
   const tdCat = document.createElement('td');
-  tdCat.style.cssText = 'font-size:12px;color:#8fa3be;' + (runMode ? '' : 'display:none;');
+  tdCat.style.cssText = 'font-size:12px;color:var(--c-muted);' + (runMode ? '' : 'display:none;');
   tdCat.textContent = f.category || '—';
   tr.appendChild(tdCat);
 
@@ -80,7 +80,7 @@ function buildRow(f, runIndex, runTotal) {
     tdToMake.style.cssText = 'text-align:center;';
     const tmParts = [];
     if (dailyOwed) tmParts.push(`<div class="to-make to-make-needed" style="font-size:14px;">${tm}</div>`);
-    if (cateringOwed) tmParts.push(`<div style="font-size:11px;color:#f0a500;margin-top:2px;font-family:'Arial Narrow',Arial,sans-serif;">🍨 ${cateringTotal}</div>`);
+    if (cateringOwed) tmParts.push(`<div style="font-size:11px;color:var(--c-warn-text);margin-top:2px;font-family:var(--f-body);">🍨 ${cateringTotal}</div>`);
     tdToMake.innerHTML = tmParts.length ? tmParts.join('') : '<span class="to-make to-make-ok" style="font-size:14px;">✓</span>';
     tr.appendChild(tdToMake);
 
@@ -90,7 +90,7 @@ function buildRow(f, runIndex, runTotal) {
     const madeWrap = document.createElement('div');
     madeWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:center;';
 
-    const _madeUndoBtnStyle = 'background:none;border:1px solid #4a6a8a;color:#8fa3be;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:36px;';
+    const _madeUndoBtnStyle = 'background:none;border:1px solid var(--c-line-strong);color:var(--c-muted);font-family:var(--f-body);font-size:11px;font-weight:700;padding:5px 10px;border-radius:5px;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:36px;';
 
     if (dailyOwed) {
       const row = document.createElement('div');
@@ -98,7 +98,7 @@ function buildRow(f, runIndex, runTotal) {
       if (dailySubmitted) {
         const label = document.createElement('span');
         label.textContent = `✓ ${runMade[f.name]} made`;
-        label.style.cssText = 'font-size:12px;color:#22a05a;font-family:\'Arial Narrow\',Arial,sans-serif;letter-spacing:0.04em;font-weight:600;';
+        label.style.cssText = 'font-size:12px;color:var(--c-ok-text);font-family:var(--f-body);letter-spacing:0.04em;font-weight:600;';
         const undoBtn = document.createElement('button');
         undoBtn.textContent = 'Undo';
         undoBtn.style.cssText = _madeUndoBtnStyle;
@@ -127,7 +127,7 @@ function buildRow(f, runIndex, runTotal) {
       if (cateringSubmitted) {
         const label = document.createElement('span');
         label.textContent = `🍨 ${cateringMade[f.name]} catering`;
-        label.style.cssText = 'font-size:12px;color:#f0a500;font-family:\'Arial Narrow\',Arial,sans-serif;letter-spacing:0.04em;font-weight:600;';
+        label.style.cssText = 'font-size:12px;color:var(--c-warn-text);font-family:var(--f-body);letter-spacing:0.04em;font-weight:600;';
         const undoBtn = document.createElement('button');
         undoBtn.textContent = 'Undo';
         undoBtn.style.cssText = _madeUndoBtnStyle;
@@ -137,7 +137,7 @@ function buildRow(f, runIndex, runTotal) {
       } else {
         const madeBtn = document.createElement('button');
         madeBtn.textContent = '🍨 Made';
-        madeBtn.style.cssText = 'font-size:12px;padding:8px 14px;min-height:36px;background:rgba(240,165,0,0.12);border:1.5px solid #f0a500;border-radius:6px;color:#f0a500;cursor:pointer;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
+        madeBtn.style.cssText = 'font-size:12px;padding:8px 14px;min-height:36px;background:rgba(240,165,0,0.12);border:1.5px solid var(--c-warn-text);border-radius:6px;color:var(--c-warn-text);cursor:pointer;font-weight:700;touch-action:manipulation;-webkit-tap-highlight-color:transparent;';
         madeBtn.onclick = () => openMadeStepper({
           title: `${f.name} (Catering)`,
           value: cateringTotal,
@@ -159,7 +159,7 @@ function buildRow(f, runIndex, runTotal) {
     } else {
       const tval = document.createElement('span');
       tval.textContent = f.target || '—';
-      tval.style.cssText = 'font-size:13px;color:#8fa3be;cursor:pointer;';
+      tval.style.cssText = 'font-size:13px;color:var(--c-muted);cursor:pointer;';
       tval.title = 'Manager access required';
       tval.addEventListener('click', () => requireManager(() => renderTable()));
       tdTarget.appendChild(tval);
@@ -208,7 +208,7 @@ function _renderRunDatePicker() {
 
   const menu = document.createElement('div');
   menu.id = 'runDateMenu';
-  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:#1a2744;border:1.5px solid #2e4a70;border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
+  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:var(--c-deep-2);border:1.5px solid var(--c-line);border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
   container.appendChild(menu);
 }
 
@@ -216,19 +216,19 @@ async function _toggleRunDateMenu() {
   const menu = document.getElementById('runDateMenu');
   if (!menu) return;
   if (menu.style.display === 'block') { menu.style.display = 'none'; return; }
-  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">Loading…</div>';
+  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">Loading…</div>';
   menu.style.display = 'block';
   setTimeout(() => document.addEventListener('click', () => { menu.style.display = 'none'; }, { once: true }), 0);
 
   const dates = await listRecentRunDates();
   menu.innerHTML = '';
   if (!dates.length) {
-    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">No saved runs in progress.</div>';
+    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">No saved runs in progress.</div>';
     return;
   }
   dates.forEach(d => {
     const row = document.createElement('button');
-    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid #2e4a70;color:#c5d8f0;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;font-size:13px;cursor:pointer;';
+    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid var(--c-line);color:var(--c-text-soft);font-family:var(--f-body);font-size:13px;cursor:pointer;';
     row.textContent = d === todayStr() ? `${d} (Today)` : d;
     row.onclick = () => { _resumeSavedRun(d); menu.style.display = 'none'; };
     menu.appendChild(row);
@@ -246,8 +246,8 @@ async function _resumeSavedRun(date) {
   const total         = dailyTotal + cateringTotal;
   const bannerMsg     = document.getElementById('runBannerMsg');
   bannerMsg.innerHTML =
-    `<span style="font-size:18px;font-weight:700;color:#ffffff;line-height:1.2;">${total} bucket${total !== 1 ? 's' : ''}</span>` +
-    `<span style="font-size:11px;color:#98d4e3;display:block;margin-top:2px;font-family:'Arial Narrow',Arial,sans-serif;">${dailyNeeded.length} flavor${dailyNeeded.length !== 1 ? 's' : ''} · category order${cateringTotal > 0 ? ' · ' + cateringTotal + ' catering' : ''}</span>`;
+    `<span style="font-size:18px;font-weight:700;color:var(--c-text);line-height:1.2;">${total} bucket${total !== 1 ? 's' : ''}</span>` +
+    `<span style="font-size:11px;color:var(--c-accent-text);display:block;margin-top:2px;font-family:var(--f-body);">${dailyNeeded.length} flavor${dailyNeeded.length !== 1 ? 's' : ''} · category order${cateringTotal > 0 ? ' · ' + cateringTotal + ' catering' : ''}</span>`;
   document.getElementById('runBanner').style.display = 'flex';
   startRunTimer();
   renderTable();
@@ -305,16 +305,16 @@ function renderTable() {
       // Manager/admin empty state: give a clear first action
       tbody.innerHTML = `<tr><td colspan="7"><div style="text-align:center;padding:2.5rem 1rem;">
         <div style="font-size:26px;margin-bottom:12px;">🧁</div>
-        <div style="font-size:15px;font-weight:700;color:#ffffff;margin-bottom:8px;">Set up current flavors</div>
-        <div style="font-size:13px;color:#98d4e3;line-height:1.6;margin-bottom:18px;font-family:'Arial Narrow',Arial,sans-serif;">
-          Tap <strong style="color:#ffffff;">&#9776; Edit Flavors</strong> to select which flavors you're running today.
+        <div style="font-size:15px;font-weight:700;color:var(--c-text);margin-bottom:8px;">Set up current flavors</div>
+        <div style="font-size:13px;color:var(--c-accent-text);line-height:1.6;margin-bottom:18px;font-family:var(--f-body);">
+          Tap <strong style="color:var(--c-text);">&#9776; Edit Flavors</strong> to select which flavors you're running today.
         </div>
         <button class="btn" onclick="requireManager(openAddModal)" style="font-size:14px;padding:12px 22px;">&#9776; Set Up Current Flavors</button>
       </div></td></tr>`;
     } else {
       // Employee empty state: explain they need a manager
-      tbody.innerHTML = `<tr><td colspan="7"><div style="text-align:center;padding:2.5rem 1rem;color:#98d4e3;">
-        <div style="font-size:13px;font-family:'Arial Narrow',Arial,sans-serif;line-height:1.8;">
+      tbody.innerHTML = `<tr><td colspan="7"><div style="text-align:center;padding:2.5rem 1rem;color:var(--c-accent-text);">
+        <div style="font-size:13px;font-family:var(--f-body);line-height:1.8;">
           No flavors on today's list.<br>
           Ask a manager to set up this store's flavor list.
         </div>
@@ -427,7 +427,7 @@ function _renderRunPrepContent(container, dailyNeeded) {
   body.style.cssText = 'flex:1;min-height:0;overflow-y:auto;padding:20px 20px 4px;';
 
   const title = document.createElement('h2');
-  title.style.cssText = 'font-family:\'Raiders\',\'Impact\',sans-serif;font-size:18px;color:#ffffff;margin-bottom:12px;text-transform:uppercase;letter-spacing:0.04em;';
+  title.style.cssText = 'font-family:var(--f-display);font-size:18px;color:var(--c-text);margin-bottom:12px;text-transform:uppercase;letter-spacing:0.04em;';
   title.textContent = "Today's Run";
   body.appendChild(title);
 
@@ -435,12 +435,12 @@ function _renderRunPrepContent(container, dailyNeeded) {
   const summary = document.createElement('div');
   summary.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;';
   [
-    { label: 'Daily Production', value: dailyTotal + ' bkt' + (dailyTotal !== 1 ? 's' : ''), color: '#ffffff' },
-    { label: 'Catering',         value: cateringTotal + ' bkt' + (cateringTotal !== 1 ? 's' : ''), color: cateringTotal > 0 ? '#f0a500' : '#5a7a9a' },
+    { label: 'Daily Production', value: dailyTotal + ' bkt' + (dailyTotal !== 1 ? 's' : ''), color: 'var(--c-text)' },
+    { label: 'Catering',         value: cateringTotal + ' bkt' + (cateringTotal !== 1 ? 's' : ''), color: cateringTotal > 0 ? 'var(--c-warn-text)' : 'var(--c-dim)' },
   ].forEach(({ label, value, color }) => {
     const chip = document.createElement('div');
-    chip.style.cssText = 'background:#162053;border:1px solid #2e4a70;border-radius:8px;padding:10px 8px;text-align:center;';
-    chip.innerHTML = `<div style="font-size:17px;font-weight:700;color:${color};line-height:1;">${value}</div><div style="font-size:10px;color:#98d4e3;text-transform:uppercase;letter-spacing:0.08em;font-family:'Arial Narrow',Arial,sans-serif;margin-top:3px;">${label}</div>`;
+    chip.style.cssText = 'background:var(--c-surface-2);border:1px solid var(--c-line);border-radius:8px;padding:10px 8px;text-align:center;';
+    chip.innerHTML = `<div style="font-size:17px;font-weight:700;color:${color};line-height:1;">${value}</div><div style="font-size:10px;color:var(--c-accent-text);text-transform:uppercase;letter-spacing:0.08em;font-family:var(--f-body);margin-top:3px;">${label}</div>`;
     summary.appendChild(chip);
   });
   body.appendChild(summary);
@@ -452,7 +452,7 @@ function _renderRunPrepContent(container, dailyNeeded) {
     _cateringItems.forEach((c, i) => {
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(240,165,0,0.07);border:1px solid rgba(240,165,0,0.3);border-radius:7px;';
-      row.innerHTML = `<span style="font-size:10px;color:#f0a500;font-weight:700;font-family:'Arial Narrow',Arial,sans-serif;letter-spacing:0.06em;flex-shrink:0;">🍨</span><span style="flex:1;font-size:13px;color:#ffffff;padding:0 4px;">${c.name}</span><span style="font-size:13px;font-weight:700;color:#f0a500;white-space:nowrap;">${c.buckets} bkt${c.buckets !== 1 ? 's' : ''}</span><button onclick="removeCateringEntry(${i})" style="background:none;border:none;color:#8fa3be;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;touch-action:manipulation;min-width:28px;min-height:28px;" title="Remove">×</button>`;
+      row.innerHTML = `<span style="font-size:10px;color:var(--c-warn-text);font-weight:700;font-family:var(--f-body);letter-spacing:0.06em;flex-shrink:0;">🍨</span><span style="flex:1;font-size:13px;color:var(--c-text);padding:0 4px;">${c.name}</span><span style="font-size:13px;font-weight:700;color:var(--c-warn-text);white-space:nowrap;">${c.buckets} bkt${c.buckets !== 1 ? 's' : ''}</span><button onclick="removeCateringEntry(${i})" style="background:none;border:none;color:var(--c-muted);font-size:18px;cursor:pointer;padding:2px 6px;line-height:1;touch-action:manipulation;min-width:28px;min-height:28px;" title="Remove">×</button>`;
       cList.appendChild(row);
     });
     body.appendChild(cList);
@@ -462,14 +462,14 @@ function _renderRunPrepContent(container, dailyNeeded) {
   const addSection = document.createElement('div');
   addSection.style.cssText = 'border:1px dashed rgba(240,165,0,0.3);border-radius:8px;padding:10px;display:grid;gap:7px;';
   const addLabel = document.createElement('div');
-  addLabel.style.cssText = 'font-size:10px;color:#f0a500;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;font-family:\'Arial Narrow\',Arial,sans-serif;';
+  addLabel.style.cssText = 'font-size:10px;color:var(--c-warn-text);text-transform:uppercase;letter-spacing:0.08em;font-weight:700;font-family:var(--f-body);';
   addLabel.textContent = 'Add Catering Buckets';
   addSection.appendChild(addLabel);
 
   // Line 1: flavor selector (full width)
   const flavorSel = document.createElement('select');
   flavorSel.id = 'cateringFlavorSelect';
-  flavorSel.style.cssText = 'width:100%;padding:7px 6px;font-size:13px;border:1px solid #98d4e3;border-radius:6px;background:#2c3691;color:#ffffff;min-height:38px;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;';
+  flavorSel.style.cssText = 'width:100%;padding:7px 6px;font-size:13px;border:1px solid var(--c-line-accent);border-radius:6px;background:var(--c-surface);color:var(--c-text);min-height:38px;font-family:var(--f-body);';
   const defOpt = document.createElement('option');
   defOpt.value = ''; defOpt.textContent = 'Select flavor…'; defOpt.disabled = true; defOpt.selected = true;
   flavorSel.appendChild(defOpt);
@@ -487,12 +487,12 @@ function _renderRunPrepContent(container, dailyNeeded) {
   const qtyInput = document.createElement('input');
   qtyInput.id = 'cateringQtyInput';
   qtyInput.type = 'number'; qtyInput.min = '1'; qtyInput.max = '20'; qtyInput.value = '1';
-  qtyInput.style.cssText = 'width:64px;flex-shrink:0;padding:7px 4px;font-size:14px;font-weight:700;border:1px solid #98d4e3;border-radius:6px;background:#2c3691;color:#ffffff;text-align:center;min-height:38px;';
+  qtyInput.style.cssText = 'width:64px;flex-shrink:0;padding:7px 4px;font-size:14px;font-weight:700;border:1px solid var(--c-line-accent);border-radius:6px;background:var(--c-surface);color:var(--c-text);text-align:center;min-height:38px;';
   addRow.appendChild(qtyInput);
 
   const addBtn = document.createElement('button');
   addBtn.textContent = '+ Add Catering Bucket';
-  addBtn.style.cssText = 'flex:1;padding:7px 10px;font-size:12px;font-weight:700;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;background:rgba(240,165,0,0.12);border:1.5px solid #f0a500;border-radius:6px;color:#f0a500;cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;min-height:38px;';
+  addBtn.style.cssText = 'flex:1;padding:7px 10px;font-size:12px;font-weight:700;font-family:var(--f-body);background:rgba(240,165,0,0.12);border:1.5px solid var(--c-warn-text);border-radius:6px;color:var(--c-warn-text);cursor:pointer;text-transform:uppercase;letter-spacing:0.04em;touch-action:manipulation;min-height:38px;';
   addBtn.onclick = () => {
     const name = document.getElementById('cateringFlavorSelect')?.value;
     const qty  = Math.max(1, Math.min(20, parseInt(document.getElementById('cateringQtyInput')?.value) || 1));
@@ -506,7 +506,7 @@ function _renderRunPrepContent(container, dailyNeeded) {
 
   // ── Fixed footer — always visible at bottom ──────────────────────────────
   const footer = document.createElement('div');
-  footer.style.cssText = 'flex-shrink:0;padding:12px 20px 20px;border-top:1px solid #2e4a70;display:grid;gap:8px;';
+  footer.style.cssText = 'flex-shrink:0;padding:12px 20px 20px;border-top:1px solid var(--c-line);display:grid;gap:8px;';
 
   const total = dailyTotal + cateringTotal;
   const startBtn = document.createElement('button');
@@ -518,7 +518,7 @@ function _renderRunPrepContent(container, dailyNeeded) {
 
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'btn';
-  cancelBtn.style.cssText = 'width:100%;justify-content:center;font-size:13px;border-color:#2e4a70;color:#8fa3be;min-height:38px;padding:8px;';
+  cancelBtn.style.cssText = 'width:100%;justify-content:center;font-size:13px;border-color:var(--c-line);color:var(--c-muted);min-height:38px;padding:8px;';
   cancelBtn.textContent = 'Cancel';
   cancelBtn.onclick = () => closeRunPrepOverlay();
   footer.appendChild(cancelBtn);
@@ -571,8 +571,8 @@ function _startProductionRun(dailyNeeded) {
   const total         = dailyTotal + cateringTotal;
   const bannerMsg     = document.getElementById('runBannerMsg');
   bannerMsg.innerHTML =
-    `<span style="font-size:18px;font-weight:700;color:#ffffff;line-height:1.2;">${total} bucket${total !== 1 ? 's' : ''}</span>` +
-    `<span style="font-size:11px;color:#98d4e3;display:block;margin-top:2px;font-family:'Arial Narrow',Arial,sans-serif;">${dailyNeeded.length} flavor${dailyNeeded.length !== 1 ? 's' : ''} · category order${cateringTotal > 0 ? ' · ' + cateringTotal + ' catering' : ''}</span>`;
+    `<span style="font-size:18px;font-weight:700;color:var(--c-text);line-height:1.2;">${total} bucket${total !== 1 ? 's' : ''}</span>` +
+    `<span style="font-size:11px;color:var(--c-accent-text);display:block;margin-top:2px;font-family:var(--f-body);">${dailyNeeded.length} flavor${dailyNeeded.length !== 1 ? 's' : ''} · category order${cateringTotal > 0 ? ' · ' + cateringTotal + ' catering' : ''}</span>`;
 
   document.getElementById('runBanner').style.display = 'flex';
   renderTable();
@@ -998,10 +998,10 @@ function showRunSummary() {
   // ── Primary metric: Total Buckets Made — visually prominent ──────────────
   const primaryRow = document.createElement('tr');
   const primaryL = document.createElement('td');
-  primaryL.style.cssText = 'padding:16px 8px 14px;font-size:13px;color:#22a05a;font-weight:700;border-bottom:1px solid rgba(34,160,90,0.25);';
+  primaryL.style.cssText = 'padding:16px 8px 14px;font-size:13px;color:var(--c-ok-text);font-weight:700;border-bottom:1px solid rgba(34,160,90,0.25);';
   primaryL.textContent = 'Total Buckets Made';
   const primaryV = document.createElement('td');
-  primaryV.style.cssText = 'padding:16px 8px 14px;text-align:right;font-size:32px;font-weight:700;color:#22a05a;letter-spacing:-0.02em;border-bottom:1px solid rgba(34,160,90,0.25);';
+  primaryV.style.cssText = 'padding:16px 8px 14px;text-align:right;font-size:32px;font-weight:700;color:var(--c-ok-text);letter-spacing:-0.02em;border-bottom:1px solid rgba(34,160,90,0.25);';
   primaryV.textContent = buckets;
   primaryRow.appendChild(primaryL);
   primaryRow.appendChild(primaryV);
@@ -1012,10 +1012,10 @@ function showRunSummary() {
   if (cateringMadeSummary > 0) {
     const catRow = document.createElement('tr');
     const catL   = document.createElement('td');
-    catL.style.cssText = 'padding:10px 8px;font-size:13px;color:#f0a500;font-weight:700;';
+    catL.style.cssText = 'padding:10px 8px;font-size:13px;color:var(--c-warn-text);font-weight:700;';
     catL.textContent = '🍨 Catering Buckets Made';
     const catV   = document.createElement('td');
-    catV.style.cssText = 'text-align:right;font-size:16px;font-weight:700;color:#f0a500;';
+    catV.style.cssText = 'text-align:right;font-size:16px;font-weight:700;color:var(--c-warn-text);';
     catV.textContent = cateringMadeSummary;
     catRow.appendChild(catL);
     catRow.appendChild(catV);

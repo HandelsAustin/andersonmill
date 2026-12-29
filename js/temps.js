@@ -159,7 +159,7 @@ function _renderTempsDatePicker() {
 
   const menu = document.createElement('div');
   menu.id = 'tempsDateMenu';
-  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:#1a2744;border:1.5px solid #2e4a70;border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
+  menu.style.cssText = 'display:none;position:absolute;top:110%;left:0;background:var(--c-deep-2);border:1.5px solid var(--c-line);border-radius:8px;overflow:hidden;z-index:200;min-width:200px;max-height:280px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.4);';
   container.appendChild(menu);
 }
 
@@ -167,19 +167,19 @@ async function _toggleTempsDateMenu() {
   const menu = document.getElementById('tempsDateMenu');
   if (!menu) return;
   if (menu.style.display === 'block') { menu.style.display = 'none'; return; }
-  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">Loading…</div>';
+  menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">Loading…</div>';
   menu.style.display = 'block';
   setTimeout(() => document.addEventListener('click', () => { menu.style.display = 'none'; }, { once: true }), 0);
 
   const dates = await listRecentTempDates();
   menu.innerHTML = '';
   if (!dates.length) {
-    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:#8fa3be;">No saved readings yet.</div>';
+    menu.innerHTML = '<div style="padding:10px 14px;font-size:12px;color:var(--c-muted);">No saved readings yet.</div>';
     return;
   }
   dates.forEach(d => {
     const row = document.createElement('button');
-    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid #2e4a70;color:#c5d8f0;font-family:\'Tw Cen MT\',\'Century Gothic\',Arial,sans-serif;font-size:13px;cursor:pointer;';
+    row.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid var(--c-line);color:var(--c-text-soft);font-family:var(--f-body);font-size:13px;cursor:pointer;';
     row.textContent = d === todayStr() ? `${d} (Today)` : d;
     row.onclick = () => { loadTempsForDate(d); menu.style.display = 'none'; };
     menu.appendChild(row);
@@ -367,7 +367,7 @@ function renderTempsPage() {
 
   if (_tempSubmitted) {
     const note = document.createElement('div');
-    note.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:8px;background:rgba(34,160,90,0.12);border:1px solid #22a05a;color:#22a05a;font-size:12px;font-weight:700;margin-bottom:14px;';
+    note.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:8px;background:rgba(34,160,90,0.12);border:1px solid var(--c-ok-text);color:var(--c-ok-text);font-size:12px;font-weight:700;margin-bottom:14px;';
     const label = document.createElement('span');
     label.textContent = "✓ This day's readings were already submitted.";
     const reopenBtn = document.createElement('button');
@@ -453,7 +453,7 @@ function renderTempsPage() {
     actionsRow.style.cssText = 'display:flex;gap:8px;margin-top:6px;';
     const resetBtn = document.createElement('button');
     resetBtn.className = 'btn';
-    resetBtn.style.cssText = 'background:#8a1f1f;border-color:#d72627;color:#fff;';
+    resetBtn.style.cssText = 'background:var(--c-red);border-color:var(--c-red);color:#ffffff;';
     resetBtn.textContent = '⟲ Reset';
     resetBtn.onclick = () => resetTempsDay();
     const submitBtn = document.createElement('button');
